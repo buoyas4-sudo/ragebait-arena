@@ -1,0 +1,22 @@
+#!/bin/sh
+# Local guard for our work on the friend's repo (not tracked by git).
+# 1. Never push to main.  2. Never force push (history rewrite) on any branch.
+zero=0000000000000000000000000000000000000000
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "pre-push: REFUSED. Pushing to $remote_ref is not allowed. Main is the owner's version; push to hsinix-dev only." >&2
+      exit 1 ;;
+  esac
+  if [ "$remote_sha" != "$zero" ] && [ "$local_sha" != "$zero" ]; then
+    if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+      echo "pre-push: REFUSED. This would rewrite $remote_ref (a force push). Not allowed." >&2
+      exit 1
+    fi
+  fi
+  if [ "$local_sha" = "$zero" ]; then
+    echo "pre-push: REFUSED. Deleting $remote_ref on GitHub is not allowed." >&2
+    exit 1
+  fi
+done
+exit 0
