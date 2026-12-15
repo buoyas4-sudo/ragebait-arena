@@ -615,6 +615,51 @@
   const IDLE_ORDER = {
     ramo: [0, 2, 3, 2], abdo: [0, 2, 3, 2], zoubir: [0, 2],
   };
+  // Breathing idle (drawing only, never read by the fight). Each fighter holds ONE idle drawing (0) as his base
+  // pose and breathes in bands: feet and legs still, the belly and chest rising and widening, and everything above
+  // NECK (shoulders, fists, head) carried up as one rigid piece, never stretched. The head moves 3 screen px at most.
+  // His other idle drawings are a rare fidget, one every 4 to 8 s, faded in and out.
+  // Per fighter: seconds per breath, head travel in world px (low to high), sway in degrees, average seconds
+  // between fidgets. The sway runs 1.6 times slower than the breath, so the two never line up.
+  const BREATH = {
+    hsina: [1.3, 2.0, 0.20, 5.0], kalimiro: [1.4, 2.0, 0.25, 5.2], masteri: [1.5, 2.3, 0.35, 5.4], zoubir: [1.6, 2.4, 0.30, 5.6],
+    ramo: [1.8, 2.4, 0.25, 5.8], eshiro: [1.9, 2.3, 0.18, 6.6], bishop: [2.1, 2.5, 0.15, 6.4], abdo: [2.2, 2.6, 0.22, 6.2],
+    rikky: [2.3, 2.5, 0.20, 6.0], rouge: [2.4, 2.6, 0.20, 6.3], razzor: [2.5, 2.8, 0.18, 6.6], buoya: [2.6, 2.0, 0.30, 5.5],
+    mayyoue: [2.7, 2.5, 0.20, 6.5], jokafi: [2.8, 2.1, 0.30, 5.3],
+  };
+  const BREATH_DEF = [2, 2.4, 0.22, 6];
+  const NECK = 0.52; // fraction of body height: below every chin on the 14 base drawings (checked 15 Dec 2026)
+  const BREATH_FADE = 6;   // ticks (100 ms) for one idle drawing to fade into another
+  const FIDGET_HOLD = 36;  // ticks a fidget drawing shows (0.6 s), fades not counted
+  // Entering idle, the fighter settles into his base pose from his nearest guard drawing (12 ticks, faded both ways).
+  const SETTLE = 12;
+  // In a mirror match the second fighter breathes 6 % slower, so the two never move in step.
+  function breathOf(f) { return BREATH[f.char] || BREATH_DEF; }
+  function breathTicks(f) { return Math.round(breathOf(f)[0] * 60 * (f.idx % 2 ? 1.06 : 1)); }
+  function fidgetsOf(ch) { return [...new Set(IDLE_ORDER[ch] || GUARD)].filter(i => i !== 0); }
+  function fidgetGap(f, n) { // 0.8 to 1.2 times the fighter's average gap: 4 to 8 s, never the same rhythm twice
+    let seed = (f.idx || 0) * 7.1; for (const c of f.char || '') seed += c.charCodeAt(0);
+    const r = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453;
+    return Math.round(breathOf(f)[3] * 60 * (0.8 + 0.4 * (r - Math.floor(r))));
+  }
+  // Which idle drawing shows now, the one it replaced (-1 = none) and how many ticks ago that changed.
+  function idleLoop(f) {
+    const t = f.stateT || 0, fid = fidgetsOf(f.char);
+    if (!fid.length) return { idx: 0, prev: -1, k: t };
+    if (t < SETTLE) return { idx: fid[0], prev: 0, k: t };
+    let s = SETTLE + fidgetGap(f, 0), n = 0, end = SETTLE;
+    while (t >= s + FIDGET_HOLD) { end = s + FIDGET_HOLD; n++; s = end + fidgetGap(f, n); }
+    if (t >= s) return { idx: fid[n % fid.length], prev: 0, k: t - s };
+    return { idx: 0, prev: n > 0 ? fid[(n - 1) % fid.length] : fid[0], k: t - end };
+  }
+  // Is this fighter showing the idle loop right now (the same cases as frameFor's last branch)?
+  function inIdleLoop(f, g) {
+    if (/^(attack|hitstun|held|dodge|land|run|air|respawn)$/.test(f.state)) return false;
+    if ((g.phase === 'victory' && f.idx === g.winner) || (g.phase === 'finalKO' && f.idx === g.loser)) return false;
+    return !(f.turnT > 0) && !(f.char === 'ramo' && f.toothCheck > 0);
+  }
+  const calmMQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const fxLow = () => !!(root.STAGEART && root.STAGEART.fxLevel && root.STAGEART.fxLevel() === 'low');
   const TURN_GUARD = new Set(['hsina', 'mayyoue', 'razzor', 'masteri', 'rouge', 'rikky', 'kalimiro']);
   const RUN_ORDER = {
     masteri: [1, 2, 3, 4, 5, 3], // cell 0 is standing upright
@@ -696,8 +741,7 @@
       default: {
         if (f.turnT > 0) return turnPose(ch);
         if (ch === 'ramo' && f.toothCheck > 0) return ['air', 4];
-        const loop = IDLE_ORDER[ch] || GUARD;
-        return ['idle', loop[Math.floor(t / 11) % loop.length]];
+        return ['idle', idleLoop(f).idx];
       }
     }
   }
@@ -765,6 +809,59 @@
     }
     return total ? 0.3 + 0.7 * done / total : 1;
   }
+  // Breathing in bands: the idle picture is cut into thin horizontal bands and each band is lifted by how high it
+  // sits on the body (legs 0, chest growing, shoulders and head the full rise) and widened a little at the chest.
+  // Each band is stretched to meet the next (2 px overlap), so there is no gap. The bands go into one scratch
+  // canvas, which goes on screen in one draw: the sun edge light sees one picture, never the band edges.
+  const bandCvs = {}; // one scratch canvas per fighter, never shared within a frame
+  const lift = (u, rise) => rise * ease(clamp((u - 0.25) / (NECK - 0.25), 0, 1));               // u = height / body height
+  const widen = (u, wide) => { const s = Math.sin(Math.PI * clamp((u - 0.28) / (NECK - 0.28), 0, 1)); return 1 + wide * s * s; };
+  function frameRows(ctx, fr, sc) { // where to read the picture's rows: the shrunk copy when there is one
+    const fw = fr.sub ? fr.src.w : fr.img.width, fh = fr.sub ? fr.src.h : fr.img.height;
+    const mip = frameMip(ctx, fr, fw, fh, sc);
+    if (mip) return { img: mip, x: 0, y: 0, r: mip.width / fw, fw, fh };
+    return { img: fr.img, x: fr.sub ? fr.src.x : 0, y: fr.sub ? fr.src.y : 0, r: 1, fw, fh };
+  }
+  function drawBands(x, ctx, fr, sc, k, x0, y0, rise, wide) {
+    const R = frameRows(ctx, fr, sc), Hb = fr.h * sc, rowAt = u => fr.ay - u * Hb / sc;
+    const cuts = [R.fh];                                     // frame rows, from the feet up
+    if (rise || wide) { cuts.push(rowAt(0.25)); for (let i = 1; i <= 12; i++) cuts.push(rowAt(0.25 + (NECK - 0.25) * i / 12)); }
+    cuts.push(0);
+    const ov = 2 / (k * sc);
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const yb = clamp(cuts[i], 0, R.fh), ya = clamp(cuts[i + 1], 0, R.fh);
+      if (yb - ya <= 0) continue;
+      const yb2 = Math.min(R.fh, yb + ov);
+      const ua = (fr.ay - ya) * sc / Hb, ub = (fr.ay - yb2) * sc / Hb, kx = widen((ua + ub) / 2, wide);
+      const Ya = (ya - fr.ay) * sc - lift(ua, rise), Yb = (yb2 - fr.ay) * sc - lift(ub, rise);
+      x.drawImage(R.img, R.x, R.y + ya * R.r, R.fw * R.r, (yb2 - ya) * R.r,
+        (-fr.ax * sc * kx - x0) * k, (Ya - y0) * k, R.fw * sc * kx * k, (Yb - Ya) * k);
+    }
+  }
+  function drawBreathing(ctx, set, fr, b, who) {
+    const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1, frs = b.from ? [fr, b.from] : [fr];
+    b = Object.assign({}, b, { rise: clamp(b.rise, -1.5 / k, 1.5 / k) }); // the head travels 3 screen px at most
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const o of frs) {
+      const sc = o.scale || set.scale, fw = o.sub ? o.src.w : o.img.width, fh = o.sub ? o.src.h : o.img.height;
+      x0 = Math.min(x0, -o.ax * sc * 1.05); x1 = Math.max(x1, (fw - o.ax) * sc * 1.05);
+      y0 = Math.min(y0, -o.ay * sc - Math.abs(b.rise)); y1 = Math.max(y1, (fh - o.ay) * sc);
+    }
+    x0 -= 4; y0 -= 4; x1 += 4; y1 += 4;
+    const W = Math.min(2048, Math.ceil((x1 - x0) * k)), H = Math.min(2048, Math.ceil((y1 - y0) * k));
+    const bc = bandCvs[who] || (bandCvs[who] = { cv: document.createElement('canvas'), x: null });
+    if (bc.cv.width < W || bc.cv.height < H) { bc.cv.width = Math.max(bc.cv.width, W); bc.cv.height = Math.max(bc.cv.height, H); bc.x = null; }
+    const bandX = bc.x || (bc.x = bc.cv.getContext('2d')), bandCv = bc.cv;
+    bandX.clearRect(0, 0, W + 1, H + 1);
+    bandX.globalAlpha = 1;
+    drawBands(bandX, ctx, fr, fr.scale || set.scale, k, x0, y0, b.rise, b.wide);
+    if (b.from) { // the drawing before fades out on top of the new one, so the body is never see-through
+      bandX.globalAlpha = b.a;
+      drawBands(bandX, ctx, b.from, b.from.scale || set.scale, k, x0, y0, b.rise, b.wide);
+      bandX.globalAlpha = 1;
+    }
+    ctx.drawImage(bandCv, 0, 0, W, H, x0, y0, W / k, H / k);
+  }
   function drawFrameSprite(ctx, FR, ch, f, g, p, s, extra) {
     const ff = frameFor(f, g, s); let [sheet, idx] = ff;
     let set = FR[sheet];
@@ -798,6 +895,24 @@
           : 0.045 * (1 - ease(clamp(dt / 10, 0, 1))));
       }
     }
+    // Breathing idle: breathe in (40 %) and out (60 %) in bands, a small sway around the feet, fidgets faded in and out.
+    // Reduced motion (SHAKE: REDUCED or the computer's setting): no breath, no sway, the fades stay.
+    // Effects LOW: no fades. Reads only the fighter's own ticks, so it holds still in a hit freeze or a pause.
+    let breath = null;
+    if (sheet === 'idle' && inIdleLoop(f, g) && typeof document !== 'undefined' && ctx.getTransform) {
+      const t = f.stateT || 0, P = breathTicks(f), [, travel, sway] = breathOf(f);
+      breath = { rise: 0, wide: 0, from: null, a: 0 };
+      if (!((extra && extra.calm) || (calmMQ && calmMQ.matches))) {
+        const u = (t % P) / P, b = u < 0.4 ? ease(u / 0.4) : 1 - ease((u - 0.4) / 0.6);
+        const v = (2 * b - 1) * ease(Math.min(1, t / 24)); // -1 out .. +1 in, eased in over the first 24 ticks
+        breath.rise = travel / 2 * v; breath.wide = 0.025 * v;
+        ctx.rotate(sway * Math.PI / 180 * Math.sin(TAU * t / (P * 1.6)));
+      }
+      const il = idleLoop(f);
+      if (il.prev >= 0 && il.prev !== il.idx && il.k < BREATH_FADE && set[il.prev] && !fxLow()) {
+        breath.from = set[il.prev]; breath.a = 1 - ease(il.k / BREATH_FADE);
+      }
+    }
     if (g.phase === 'finalKO' && f.idx === g.loser) { ctx.translate(0, -60); ctx.rotate(g.phaseT * 0.3); ctx.translate(0, 60); }
     // Rikky's atlas already includes a flying pot. Clip around the fingertips
     // so only the simulated projectile travels, with no stationary duplicate.
@@ -809,10 +924,13 @@
       ctx.clip();
     }
     const old = rimFx ? ctx.filter : null; if (rimFx) ctx.filter = rimLive;   // sun edge light: on the sprite only
-    const mip = frameMip(ctx, fr, fw, fh, sc);
-    if (mip) ctx.drawImage(mip, -fr.ax * sc, -fr.ay * sc, w, h);
-    else if (fr.sub) ctx.drawImage(fr.img, fr.src.x, fr.src.y, fr.src.w, fr.src.h, -fr.ax * sc, -fr.ay * sc, w, h);
-    else ctx.drawImage(fr.img, -fr.ax * sc, -fr.ay * sc, w, h);
+    if (breath) drawBreathing(ctx, set, fr, breath, f.idx || 0);
+    else {
+      const mip = frameMip(ctx, fr, fw, fh, sc);
+      if (mip) ctx.drawImage(mip, -fr.ax * sc, -fr.ay * sc, w, h);
+      else if (fr.sub) ctx.drawImage(fr.img, fr.src.x, fr.src.y, fr.src.w, fr.src.h, -fr.ax * sc, -fr.ay * sc, w, h);
+      else ctx.drawImage(fr.img, -fr.ax * sc, -fr.ay * sc, w, h);
+    }
     if (rimFx) ctx.filter = old;
     const H = fr.h * sc;
     if (f.char === 'ramo' && (p.jaw > 0.01 || p.jawA > 0.01)) {

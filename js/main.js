@@ -828,7 +828,7 @@
     if (f.hurtT > 10) { ctx.filter = 'brightness(1.8) saturate(0.6)'; RIG.setRim(null, scale); }
     else RIG.setRim(SA.rimLight(), scale);   // edge light from the map's sun + soft shadow (baked into the sprite frames)
     if (g.hitstop > 0 && f.state === 'hitstun' && f.hurtT > 0) ctx.translate((S.t & 1 ? 1 : -1) * Math.min(5, 1.5 + g.hitstop * 0.4), 0); // the one hit shakes during the hit freeze
-    RIG.drawFighter(ctx, f, g, S.sec[f.idx], ASSETS, {});
+    RIG.drawFighter(ctx, f, g, S.sec[f.idx], ASSETS, { calm: S.reducedShake });
     const ov = window.ROSTER_OVERLAY && window.ROSTER_OVERLAY[f.char];
     if (ov) { ctx.filter = 'none'; ctx.globalAlpha = 1; ov(ctx, f, g); }
     ctx.filter = 'none';

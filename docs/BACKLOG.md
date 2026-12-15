@@ -2,19 +2,33 @@
 
 Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays at 60 steps a second.
 
+## Open, first (owner, 15 Dec 2026 23:44 UTC)
+1. [ ] Combat design plan: guard by holding down on the ground; a grab that beats guard; the dodge becomes a dash
+       to safety instead of invisibility; a timed escape when caught in a combo; attacks carry you slightly forward
+       or back with the arrow held. Aim: Brawlhalla's smoothness with a fighting game's guard / grab / attack game.
+       (Touches js/core.js: Max effort; online copies change, new `?v=`.)
+2. [ ] Idle warm-up moves: random, smooth, many drawings (stretch, bounce, shadow-box), plus a blink for all 14.
+       Needs new drawings; choose the drawing tool first. Also wanted from the breathing idle (handoff
+       2026-12-15-breathing-idle): Zoubir 1-2 guard drawings with the same feet (his only fidget shifts his stance);
+       2 hair-sway drawings for Hsina, Masteri, Zoubir, Jokafi, Rouge; 2 clothes drawings for Mayyoue's open shirt,
+       Masteri's open jacket, Bishop's hammer and belt.
+
 ## Open, game feel (owner's order, 15 Dec 2026)
-1. [ ] Idle that looks alive (the owner's first pick). Today three drawings swap every 11 ticks with nothing
-       between (js/rig.js line 700, `Math.floor(t / 11) % loop.length`).
-2. [ ] Feel references: Brawlhalla (attacks send people flying, fast and smooth) and Dragon Ball FighterZ (the reward
+1. [ ] Feel references: Brawlhalla (attacks send people flying, fast and smooth) and Dragon Ball FighterZ (the reward
        when a combo or a super lands). The feel only, never their characters, art or sounds.
-3. [ ] Real combo routes: the lp / hp / lk / hk chains (`next` in every normal) and the `up` and `stomp` moves have no key
+2. [ ] Real combo routes: the lp / hp / lk / hk chains (`next` in every normal) and the `up` and `stomp` moves have no key
        (js/main.js sends only light, heavy, a1, a2, dodge). See docs/FRAME_TABLE.md.
-4. [ ] Body boxes that follow the pose (`hurtbox()`, js/core.js line 126: one box for every pose). core.js = Max effort.
+3. [ ] Body boxes that follow the pose (`hurtbox()`, js/core.js line 126: one box for every pose). core.js = Max effort.
        Pictures in ~/IPTVORE/backups/ragebait-arena/hitboxes/.
-5. [ ] Bishop's side special passes through a close opponent (the owner played it: not urgent). Fix measured in
+4. [ ] Bishop's side special passes through a close opponent (the owner played it: not urgent). Fix measured in
        docs/FEEL_CHECK.md (dash stops at 110 px); Jokafi's Phase Dash is the same case.
 
 ## Open, other
+- [ ] Breathing idle, before a release: play it on a slow computer (8 fighters standing in Royale, effects HIGH); it
+      costs about 0.15 ms per standing fighter per frame. Watch Kalimiro (shortest body, most chest stretch).
+- [ ] The friend's tests/frames-test.js wants 2 idle drawings in a fighter's first 44 ticks of standing, so the
+      breathing idle starts with a 0.2 s settle from a neighbouring guard drawing. Ask the friend whether that check
+      may change to "the idle is not frozen" (then the settle can go). His file: ask first.
 - [ ] From the feel check, not ranked yet: the F string plays itself when mashed; Eshiro's POWER does 6 % point blank;
       Rikky's and Razzor's MAX ring out at 0 %; Kalimiro's G and side G at 43-51 fps in the pane (perf-profiler first).
 - [ ] Chrome's GIF recorder captured 0 frames on the game (3 tries, 15 Dec). Clips are recorded from the canvas to .webm
@@ -30,5 +44,7 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
 - [ ] Owner: see the guard refuse for real from Terminal: `git push --dry-run origin hsinix-dev:main` must print REFUSED.
 
 ## Done
+- [x] 15 Dec 2026: idle that looks alive, code only (the owner's first pick): one base pose, breathing in bands,
+      rigid head, rare fidgets. Not on itch.io yet. Handoff 2026-12-15-breathing-idle.
 - [x] 15 Dec 2026: feel check of the 14 fighters: FRAME_TABLE, FEEL_CHECK, FIGHTING_STYLES (draft), play-test notes.
 - [x] 15 Dec 2026: clone, branch hsinix-dev, pre-push guard, CLAUDE.md, docs.
