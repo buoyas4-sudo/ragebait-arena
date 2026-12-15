@@ -1,0 +1,11 @@
+# build output (the itch.io zip is over GitHub's 100 MB file limit; rebuild with: bash tools/build.sh)
+dist/
+# old copies of files kept before edits (local only)
+backup_removed/
+# local / machine files
+.claude/settings.local.json
+node_modules/
+*.log
+Thumbs.db
+desktop.ini
+tools/bal.json

@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Arena · Browser animation test</title>
+<style>
+body{margin:0;background:#141422;color:white;font:16px system-ui;text-align:center}header{padding:8px;color:#ffd474}iframe{width:min(82vw,78vh);aspect-ratio:16/9;border:none}canvas{display:block;width:min(100vw,130vh);margin:auto}footer{font-size:14px;color:#86eac2}
+</style>
+<header id="phase">Loading live game</header>
+<iframe id="arena"></iframe>
+<canvas id="grid" width="1470" height="450"></canvas>
+<footer id="results"></footer>
+<script>
+const arena=document.querySelector('iframe'), phase=document.querySelector('header'), results=document.querySelector('footer');
+const next=()=>new Promise(requestAnimationFrame);
+const fail=e=>{phase.textContent='FAIL · '+e.message;results.textContent=e.stack;phase.style.color='salmon'};
+async function run(){
+  const w=arena.contentWindow;
+  let runtimeError;
+  w.addEventListener('error',e=>{runtimeError=e.error||e;fail(runtimeError)});
+  const {__rb:S,RB,RIG,ASSETS:A}=w;
+  while(!A.ready) await next();
+  const ids=RB.ROSTER;
+  await new Promise(done=>A.need(ids,done));
+  const ctx=document.querySelector('canvas').getContext('2d');
+  const probe=document.createElement('canvas');probe.width=probe.height=96;
+  const px=probe.getContext('2d',{willReadFrequently:true});
+  let cells=0, ticks=0, inputs=0;
+  for(const id of [...ids,'eshiro_ssj']){
+    phase.textContent='Checking pixels · '+id;
+    for(const [s,frames] of Object.entries(A.frames(id))){
+      for(const f of frames){
+        const {x,y,w:width,h}=f.src;
+        px.clearRect(0,0,96,96);
+        px.drawImage(f.img,x,y,width,h,0,0,96,96);
+        const data=px.getImageData(0,0,96,96).data;
+        let ink=0;
+        for(let i=3;i<data.length;i+=4)if(data[i]>48)ink++;
+        if(ink<450)throw Error(id+' '+s+' empty sprite');
+        cells++;
+      }
+    }
+    await next();
+  }
+  if(cells!==1032) throw Error('Missing cells '+cells);
+  Object.assign(S,{screen:'play',debugFreeze:true,humans:2,mode:'duel',cpu:false});
+  const cases=[
+    ['Side special',{a1:true,r:true},80,'light'],['Neutral special',{a1:true},80,'heavy'],
+    ['Recovery',{a1:true,u:true},72,'recover'],['Power',{a2:true},160,'super'],['MAX',{a2:true,d:true},172,'max'],
+    ['Run', {r:true},42],['Double jump',{u:true},75],['Dodge',{dodge:true,r:true},32],
+    ['Light',{light:true},25,'p1'],['Side light',{r:true,light:true},25,'k1'],['Sweep',{d:true,light:true},34,'sweep'],
+    ['Heavy',{heavy:true},49,'nsig'],['Side heavy',{heavy:true,r:true},49,'ssig'],['Low heavy',{heavy:true,d:true},49,'dsig'],
+    ['Air light',{light:true},35,'ap'],['Air kick',{r:true,light:true},35,'ak'],['Air down',{d:true,light:true},40,'dair'],['Air pound',{heavy:true,d:true},50,'pound']
+  ];
+  let turn=0;
+  for(const [label,keys,n,move] of cases){
+    const games=ids.map((id,i)=>{
+      const g=RB.newGame({chars:[id,ids[(i+1)%ids.length]]});
+      const [f,b]=g.fighters;
+      f.meter=200;f.x=-115;b.x=115;
+      if(label.startsWith('Air ')){f.grounded=false;f.y=-180;f.vy=-4;}
+      return {game:g,sec:g.fighters.map(()=>RIG.makeSecondary()),hud:g.fighters.map(()=>({shake:0,last:0})),combo:[null,null]};
+    });
+    w.FX.clear(); S.cutin=null;S.flash=0;
+    const focus=turn===0?12:turn===1?9:turn===2?2:turn===3?3:turn%ids.length;
+    phase.textContent=label+' · '+ids[focus]+' · '+cells+' sprites loaded';
+    for(let t=0;t<n;t++){
+      ctx.fillStyle='#202437';ctx.fillRect(0,0,1470,450);
+      for(let i=0;i<games.length;i++){
+        const pack=games[i],g=pack.game,f=g.fighters[0],sec=pack.sec[0];
+        const input=t===0||label==='Run'||(label==='Double jump'&&t===17)?keys:{};
+        if(i===focus){Object.assign(S,pack);S.debugStep(1,()=>[input,{}]);}
+        else {const old=g.matchT;RB.step(g,[input,{}]);if(g.matchT!==old)RIG.updateSecondary(sec,f);g.events.length=0;}
+        if(!t){
+          const m=RB.MOVES[f.char], expected=m[move]||m.normals[move];
+          if(move&&f.atk?.move.id!==expected.id)throw Error(f.char+' '+label+' got '+f.atk?.move.id+' expected '+expected.id);
+          inputs++;
+        }
+        const [sheet,j]=RIG.frameFor(f,g,sec);
+        if(label==='Double jump'&&t===17&&(!(f.djumpT>0)||sheet!=='jump'||j!==2))throw Error(f.char+' double jump');
+        if(label==='Dodge'&&!t&&f.state!=='dodge')throw Error(f.char+' dodge');
+        if(label==='Run'&&t===8&&f.state!=='run')throw Error(f.char+' run');
+        if(!A.frames(f.char)[sheet]?.[j])throw Error(f.char+' missing '+sheet+j);
+        const x=i%7*210+105,y=Math.floor(i/7)*225+185;
+        ctx.save();ctx.translate(x,y);ctx.scale(.84,.84);ctx.translate(-f.x,-f.y);
+        RIG.drawFighter(ctx,f,g,sec,A,{});ctx.restore();
+        ctx.textAlign='center';ctx.fillStyle='#e4e7ff';ctx.font='bold 17px system-ui';ctx.fillText(f.char+' · '+sheet+' '+j,x,y+25);
+        ticks++;
+      }
+      S.debugRender();
+      if(t%3===0)await next();
+      if(runtimeError)throw runtimeError;
+    }
+    results.textContent=++turn+' / '+cases.length+' sequences · '+inputs+' inputs · '+ticks+' fighter ticks';
+  }
+  phase.textContent='PASS · '+ids.length+' fighters · '+cells+' sprites · '+inputs+' input tests · '+ticks+' fighter ticks';
+  phase.style.color='#75f7bc';
+  S.debugFreeze=false;S.humans=0;S.cpu=true;
+}
+arena.addEventListener('load',()=>run().catch(fail),{once:true});
+arena.src=location.search==='?build'?'../dist/ragebait-arena/index.html':'../index.html';
+</script>
