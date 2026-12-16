@@ -76,6 +76,12 @@ Pose tables (plain text that I edit; no editor to learn):
 Honest limit: the head will not turn freely. It stays in 3/4 view, as in almost all his drawings, plus one back-of-head picture.
 
 ## 4. The art (step 2)
+- **Owner's change (16 Dec 2026, after the yes on step 1):** the parts no drawing shows whole (chest from 3 angles,
+  hips, jacket hem, shoulder, upper arm, forearm, thigh, shin) are drawn by me in code, with colours, shading, folds,
+  outline weight and the trouser plaid sampled from his drawings. Head, faces, hair, hands and feet are still lifted
+  from his art. No outside picture generator (SpriteCook, CellCog, Asset Generator): they would receive art made from
+  the friends' photos. Puppet in art next to drawn Hsina, with an honest verdict on whether the styles match; if not,
+  fall back to ChatGPT or the friend, using my stencil. The text below is the original route, kept as that fallback.
 About 30 pieces, all at one scale, each whole, straight and apart, with round ends that overlap the next piece by about 15 %:
 - **Head:** 1 head in 3/4 view with the inner hair; 5 faces (calm, angry, hurt, shout, laugh); back of the head. A blink is drawn by code.
 - **Hair:** back mass, top tuft, nape curls.
@@ -128,6 +134,9 @@ One sitting = one build by me, then about 10 minutes of your eyes. Guesses, not 
 | 14 | Finish: every move checked, speed, calm mode, the players' switch, play-test, friend's yes | 2 |
 
 About 23 to 28 sittings: 4 to 5 weeks at one a day. First grey Hsina after 2. Every step ends with a clip and your yes or no.
+- **Owner's rule for step 10 (16 Dec 2026):** a heavy hit at high damage sends the fighter flying in real motion
+  (tumbling, limbs trailing, hair and jacket whipping), never a static picture. Jumps and big hits get dramatic motion
+  and effects.
 
 ## 7. Safety
 - His five tests run before every push, plus ours (`node puppetlab/test.js`). One red test, no push.

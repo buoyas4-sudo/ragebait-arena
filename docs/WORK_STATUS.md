@@ -8,6 +8,6 @@
 - Skeleton test done (16 Dec, look-only, docs/SKELETON_TEST.md, handoff 2026-12-16-skeleton-test): full puppet no,
   helper layers on the drawings yes. Clip in ~/IPTVORE/backups/ragebait-arena/clips/.
 - **Test fighter: Hsina** (the owner's pick, 16 Dec 2026): every look-test and trial uses Hsina first.
-- Puppet step 1 built (16 Dec, lab only, puppetlab/, handoff 2026-12-16-puppet-step1): grey Hsina on a skeleton, motion
-  designed fresh. Waiting: the owner's yes or no on the clip ~/IPTVORE/backups/ragebait-arena/clips/puppet-step1-hsina-before-after.webm.
+- Puppet step 1 done and approved by the owner (16 Dec): grey Hsina in puppetlab/ (lab only), handoff 2026-12-16-puppet-step1.
+- Next: puppet step 2, the art, drawn in code by Claude (owner's change), handoff 2026-12-16-puppet-step2-brief.
   Plan: docs/PUPPET_PLAN.md. Still open: the owner plays the idle; the combat design plan (BACKLOG "Open, first" 1).
