@@ -25,9 +25,10 @@
 - `git revert <this commit>` (docs only). Delete the folders above if not wanted.
 
 ## Exact next step
-- The owner watches the clip and says which way: (a) helper layers on the drawings (hair sway for Hsina first),
-  (b) a proper puppet with clean parts for Hsina, or (c) drop it. Then a plan on Fable 5.2.
+- The owner picked (b): a proper Hsina puppet, skeleton first, art made to fit it (BACKLOG top).
+  Its own plan in a new session (Plan mode, Fable 5.2; build on Opus 5.5). Test server stopped.
   Combat design plan (BACKLOG "Open, first" 1) is still waiting.
 
 ## Owner's last words
-"My eyes judge the clip."
+"My eyes judge the clip." Then: "(b) A proper Hsina puppet, skeleton first, art made to fit it.
+It gets its own plan in a new session."

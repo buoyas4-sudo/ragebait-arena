@@ -2,6 +2,11 @@
 
 Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays at 60 steps a second.
 
+## Open, top (owner, 16 Dec 2026)
+1. [ ] A proper Hsina puppet: skeleton first, then art made to fit it (owner's pick (b) after the skeleton test,
+       docs/SKELETON_TEST.md). Its own plan, in a new session (Fable 5.2 plan, Opus 5.5 build). Test code and the
+       rough parts to start from: ~/IPTVORE/backups/ragebait-arena/skeleton-test/.
+
 ## Open, first (owner, 15 Dec 2026 23:44 UTC)
 1. [ ] Combat design plan: guard by holding down on the ground; a grab that beats guard; the dodge becomes a dash
        to safety instead of invisibility; a timed escape when caught in a combo; attacks carry you slightly forward
@@ -13,9 +18,6 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
        2 hair-sway drawings for Hsina, Masteri, Zoubir, Jokafi, Rouge; 2 clothes drawings for Mayyoue's open shirt,
        Masteri's open jacket, Bishop's hammer and belt.
 
-3. [ ] Skeleton test result (docs/SKELETON_TEST.md): the owner watches the clip and picks (a) helper layers on the
-       drawings (swinging hair for Hsina first, then clothes, boxes per pose), (b) a proper Hsina puppet with clean
-       parts, or (c) drop it. Test fighter for all trials: Hsina.
 
 ## Open, game feel (owner's order, 15 Dec 2026)
 1. [ ] Feel references: Brawlhalla (attacks send people flying, fast and smooth) and Dragon Ball FighterZ (the reward
