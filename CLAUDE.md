@@ -19,7 +19,8 @@ His words: "we work on his GitHub but on our own branch, and we never change his
 - His files stay as they are: README.md, ART_PROMPTS.md, Play.bat, .gitignore, index.html, js/, assets/,
   tests/, tools/ and his .claude/ folder. A game change that touches them is made on hsinix-dev only,
   through a plan the owner accepted. A change to one of his files only to suit our way of working: ask first.
-- Our own files: CLAUDE.md and docs/ (handoffs, WORK_STATUS, BACKLOG, CHANGELOG, hooks). Nothing else is added without asking.
+- Our own files: CLAUDE.md, docs/ (handoffs, WORK_STATUS, BACKLOG, CHANGELOG, hooks) and puppetlab/ (the puppet lab,
+  never shipped: docs/PUPPET_PLAN.md). Nothing else is added without asking.
 - A new version on itch.io changes the game everyone plays: it goes up only after the friend says yes to the owner.
 
 ## Who you work with

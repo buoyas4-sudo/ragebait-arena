@@ -47,6 +47,9 @@ easiest cancels in the cast.
 
 **Hsina, the Toxic Kid: rage rushdown.** Rage Dash (side H) reaches 410 px; Controller Toss (H) 890 px. POWER and MAX
 hit 9 and 10 times. Signature: **F F F > side H**, 4 hits, 31 %, window 16.
+How he moves (for the puppet, docs/PUPPET_PLAN.md): leans in and is never still (a light bounce in the knees, fists
+rolling); every strike winds up by turning away, then whips in with the hips and snaps; hits make his head whip first and
+him snarl back; tantrum energy in the hair and jacket, which always lag and flick after him.
 
 **Buoya, the Alien: grabs and beams.** Probe Grab (side H) catches at frame 29 and is +19 after; Ray Gun (H) reaches
 the whole stage but misses point blank. Signature: **F F F > side H**, 4 hits, 30 %, a 20-frame window (not all in a row).

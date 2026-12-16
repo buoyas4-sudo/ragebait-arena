@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<!-- Puppet lab (ours): the friend's real game in a frame, with grey Hsina plugged in from outside (plug.js).
+     None of his files is changed. Every Hsina in this window is the puppet; U switches puppet / drawings.
+     Start: python3 puppetlab/serve.py, then open http://localhost:8766/puppetlab/play.html -->
+<title>Puppet lab: play grey Hsina</title>
+<style>html,body{margin:0;height:100%;background:#120a16;overflow:hidden}iframe{border:0;display:block;width:100%;height:100%}</style>
+</head><body>
+<iframe id="game" src="../index.html"></iframe>
+<script>
+  const frame = document.getElementById('game');
+  frame.addEventListener('load', () => {
+    const doc = frame.contentWindow.document;
+    for (const name of ['puppet.js', 'puppet-hsina.js', 'plug.js']) {
+      const s = doc.createElement('script'); s.src = 'puppetlab/' + name; s.async = false; doc.head.appendChild(s);
+    }
+    frame.focus();
+  });
+</script>
+</body></html>

@@ -3,9 +3,10 @@
 Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays at 60 steps a second.
 
 ## Open, top (owner, 16 Dec 2026)
-1. [ ] A proper Hsina puppet: skeleton first, then art made to fit it (owner's pick (b) after the skeleton test,
-       docs/SKELETON_TEST.md). Its own plan, in a new session (Fable 5.2 plan, Opus 5.5 build). Test code and the
-       rough parts to start from: ~/IPTVORE/backups/ragebait-arena/skeleton-test/.
+1. [ ] A proper Hsina puppet: skeleton first, then art made to fit it. Plan: docs/PUPPET_PLAN.md (14 steps).
+       - [x] Step 1, grey Hsina (16 Dec 2026): puppetlab/, handoff 2026-12-16-puppet-step1. Waiting for the owner's yes/no.
+       - [ ] Step 2, the art (after the yes). Needs ChatGPT signed in in Chrome.
+       - Owner's rules: motion designed fresh (not copied from the drawings); hair is never a hitbox.
 
 ## Open, first (owner, 15 Dec 2026 23:44 UTC)
 1. [ ] Combat design plan: guard by holding down on the ground; a grab that beats guard; the dodge becomes a dash
@@ -50,6 +51,7 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
 - [ ] Owner: see the guard refuse for real from Terminal: `git push --dry-run origin hsinix-dev:main` must print REFUSED.
 
 ## Done
+- [x] 16 Dec 2026: puppet step 1, grey Hsina in puppetlab/ (lab only). Handoff 2026-12-16-puppet-step1.
 - [x] 16 Dec 2026: skeleton test, look-only (puppet Hsina next to drawn Hsina). Handoff 2026-12-16-skeleton-test.
 - [x] 15 Dec 2026: idle that looks alive, code only (the owner's first pick): one base pose, breathing in bands,
       rigid head, rare fidgets. Not on itch.io yet. Handoff 2026-12-15-breathing-idle.
