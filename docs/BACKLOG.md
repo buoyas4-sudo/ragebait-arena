@@ -13,9 +13,12 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
              painted sheets (next to today and in a real match). Handoff 2026-12-16-pose-guide-pilot.
        - [x] The owner's new frames (16 Dec, from one Gemini picture: idle 12, walk, run, dash, turn, warmup) play in the
              lab and in a real match. Handoff 2026-12-16-new-frames-lab.
-       - [ ] Owner's verdict on the clip. Known faults: idle hop on frames 3 and 9 and face/curl flicker; walk flips
-             between 3/4 and side view; run frames 1-2 and 5-6 near-identical, frame 4 turns away. Warmup not played.
-       - [ ] If kept: how the game loads these sheets (his js/assets.js and js/rig.js), in a plan he accepts.
+       - [x] Verdict (16 Dec): keep dash and turn; idle loop rejected. Idle = ONE standing drawing + js/rig.js breathing,
+             warm-up fidget switch, grid pictures readable (handoff 2026-12-16-stand-and-grids, docs/FRAMES_MAP.md).
+       - [ ] Grid pictures: sprint 12, walk 12, jumps, attacks, hurt, specials, guard, grab -> frames-map.js, check, play.
+       - [ ] Warm-up fidget: a 6-tick fade in and out, as the game's own fidgets (once the new warm-up sheets are in).
+       - [ ] Guard and grab rows need the combat design plan first (no game state yet).
+       - [ ] If kept: how the game loads these frames (his js/assets.js and js/rig.js), in a plan he accepts.
        - [-] (dropped) Step 2 as first briefed: body parts drawn in code by Claude, head/hair/hands/feet lifted from his art; no outside
              picture generators. Fallback: ChatGPT or the friend with the stencil. Handoff 2026-12-16-puppet-step2-brief.
        - Owner's rules: motion designed fresh (not copied from the drawings); hair is never a hitbox; big hits and jumps

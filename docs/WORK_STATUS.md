@@ -15,6 +15,8 @@
   game") and to hair physics. Grey Hsina is now the **pose guide**; final frames are painted sprites.
 - Pose-guide pilot built (16 Dec); the guide was then dropped: the owner made Hsina's new frames from one Gemini
   picture (idle 12, walk, run, dash, turn, warmup) in ~/IPTVORE/backups/ragebait-arena/frames-hsina/.
-- **New frames in the lab** (16 Dec, handoff 2026-12-16-new-frames-lab): they play next to today and in a real match.
-  Size right, sharp at game size; the idle stomps and flickers, the walk flips view, the run hitches. **Waits for the
-  owner's verdict** on the clip clips/frames-hsina-new.webm. Still open: the combat design plan (BACKLOG "Open, first" 1).
+- New frames in the lab (16 Dec): owner kept **dash and turn**, rejected the 12-frame idle (stomp, face shimmer).
+- **Now** (handoff 2026-12-16-stand-and-grids): the idle is ONE standing drawing breathed by js/rig.js (lab and real
+  match); a warm-up fidget switch; the lab reads grid pictures (7 x 6, 12-frame cycles over two rows); docs/FRAMES_MAP.md
+  lists which game state each coming row feeds. **Waits for the grid pictures** (sprint, walk, jumps, attacks, hurt,
+  specials, guard, grab). Still open: the combat design plan (BACKLOG "Open, first" 1; guard and grab need it).

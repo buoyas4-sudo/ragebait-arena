@@ -19,6 +19,8 @@
       Object.fromEntries(Array.from({ length: 22 }, (_, i) => [11 + i, { r: 1 }]))) },
     // a tap the other way turns him round where he stands; then back again
     { name: 'TURN (tap left, then tap right)', len: 110, at: 0, press: { 10: { l: 1, lP: 1 }, 60: { r: 1, rP: 1 } } },
+    // long enough for the warm-up fidget (one every 4 to 8 s)
+    { name: 'STAND 10 s (breathing; the warm-up fidget when switched on)', len: 600, at: 0 },
   ];
   const LOOP = SEGMENTS.reduce((s, x) => s + x.len, 0);
   const startOf = i => SEGMENTS.slice(0, i).reduce((s, x) => s + x.len, 0);

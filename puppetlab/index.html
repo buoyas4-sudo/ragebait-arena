@@ -1,9 +1,9 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
-<!-- Puppet lab (ours, branch hsinix-dev, never shipped): the pose-guide pilot. Grey Hsina is the pose guide; the final
-     frames are his painted drawings, played as sprites. The game's files are only read, never changed.
+<!-- Puppet lab (ours, branch hsinix-dev, never shipped): Hsina's new painted frames, played as sprites next to today
+     and in a real match. The game's files are only read, never changed.
      Start: python3 puppetlab/serve.py, then open http://localhost:8766/puppetlab/ -->
 <base href="../">
-<title>Puppet lab: Hsina, pose-guide pilot</title>
+<title>Puppet lab: Hsina, new frames</title>
 <style>
 body{margin:0;background:#111;color:#ddd;font:14px/1.4 system-ui,sans-serif}
 canvas{display:block;width:100%;max-width:1280px;height:auto}
@@ -19,18 +19,19 @@ button.main{background:#2f5d3a;border-color:#4b8a5a}
 </head><body>
 <div class="bar">
   <div class="grp"><span>Play</span><button id="b-pause" type="button">Pause</button><button id="b-tick" type="button">One tick</button><button id="b-speed" type="button">Speed: game</button></div>
-  <div class="grp"><span>Show</span><button type="button" data-seg="0">Idle</button><button type="button" data-seg="1">Walk</button><button type="button" data-seg="2">Run</button><button type="button" data-seg="4">Jab</button><button type="button" data-seg="5">Kick</button><button type="button" data-seg="6">Jump</button><button type="button" data-seg="7">Hit</button><button type="button" data-seg="8">Launched</button><button type="button" data-seg="10">Dash</button><button type="button" data-seg="11">Turn</button></div>
-  <div class="grp"><span>New frames</span><button id="b-load" class="main" type="button">Load painted sheets</button><button id="b-match" type="button">Open a real match</button></div>
+  <div class="grp"><span>Show</span><button type="button" data-seg="0">Idle</button><button type="button" data-seg="1">Walk</button><button type="button" data-seg="2">Run</button><button type="button" data-seg="4">Jab</button><button type="button" data-seg="5">Kick</button><button type="button" data-seg="6">Jump</button><button type="button" data-seg="7">Hit</button><button type="button" data-seg="8">Launched</button><button type="button" data-seg="10">Dash</button><button type="button" data-seg="11">Turn</button><button type="button" data-seg="12">Stand 10 s</button></div>
+  <div class="grp"><span>New frames</span><button id="b-load" class="main" type="button">Load painted frames</button><button id="b-fidget" type="button">Warm-up fidget: off</button><button id="b-gallery" type="button">Show every frame</button><button id="b-match" type="button">Open a real match</button></div>
   <div class="grp"><span>Make</span><button id="b-record" type="button">Record a clip</button></div>
   <div class="grp"><span>View</span><button id="b-boxes" type="button">Boxes: off</button><button id="b-greyshape" type="button">Today as grey shape: off</button></div>
 </div>
 <canvas id="cv" width="1280" height="720"></canvas>
 <div id="status">loading…</div>
 <div id="info"></div>
-<div class="help">Columns: today's drawing · the new frames · the new frames close up (x2). New sheets go in
-<code>~/IPTVORE/backups/ragebait-arena/frames-hsina/</code>: <code>hsina-idle-1.png</code>, <code>hsina-idle-2.png</code>,
-<code>hsina-walk.png</code>, <code>hsina-run.png</code>, <code>hsina-dash.png</code>, <code>hsina-turn.png</code> (and
-<code>hsina-jab.png</code>), then press <b>Load painted sheets</b>. Moves without a new sheet show today's drawing.</div>
+<div class="help">Columns: today's drawing · the new frames · the new frames close up (x2). The idle is ONE standing drawing
+breathed by the game's own code. New frames go in <code>~/IPTVORE/backups/ragebait-arena/frames-hsina/</code> as sheets
+of 6 (<code>hsina-dash.png</code>) or grid pictures of 7 rows of 6 (<code>hsina-grid-02.jpg</code>); which file or row feeds
+which move is one table: <code>puppetlab/frames-map.js</code>. Then press <b>Load painted frames</b>; <b>Show every frame</b>
+checks the cut. Moves without new frames show today's drawing.</div>
 <script src="assets/config.js"></script>
 <script src="assets/frames-meta.js"></script>
 <script src="assets/art-hash.js"></script>
@@ -42,7 +43,7 @@ button.main{background:#2f5d3a;border-color:#4b8a5a}
 <script src="puppetlab/puppet.js"></script>
 <script src="puppetlab/puppet-hsina.js"></script>
 <script src="puppetlab/demo.js"></script>
-<script src="puppetlab/guide.js"></script>
+<script src="puppetlab/frames-map.js"></script>
 <script src="puppetlab/sheets.js"></script>
 <script src="puppetlab/lab.js"></script>
 </body></html>

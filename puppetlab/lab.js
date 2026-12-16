@@ -1,13 +1,13 @@
-/* Puppet lab page (ours, never shipped): the pose-guide pilot (owner, 16 Dec 2026). Three columns on the real fight
- * simulation (the game's files are only read): DRAWN, Hsina as the game draws him today · GUIDE, grey Hsina, the motion
- * the painted frames are made from · NEW FRAMES, the painted sheets in ~/IPTVORE/backups/ragebait-arena/frames-hsina/
- * played on the fight's ticks (sheets.js), today's drawing where the pilot has no frames yet.
- * Everything is on the page's buttons (index.html). Console tools: LAB.trace / LAB.fit (joints on a drawing),
- * LAB.strip('jab' | 'kick'), LAB.speed(), LAB.fps('frames' | 'puppet' | 'drawn', K), LAB.record().
+/* Puppet lab page (ours, never shipped): Hsina's new painted frames on the real fight simulation (the game's files are
+ * only read). Columns: DRAWN, Hsina as the game draws him today · NEW FRAMES, the painted frames from
+ * ~/IPTVORE/backups/ragebait-arena/frames-hsina/ played on the fight's ticks (sheets.js, frames-map.js), today's drawing
+ * where there are no new frames yet · the same, close up x2. The idle is ONE standing drawing breathed by js/rig.js.
+ * Everything is on the page's buttons (index.html). Console tools: LAB.gallery(), LAB.trace / LAB.fit (joints on a
+ * drawing), LAB.strip('jab' | 'kick'), LAB.speed(), LAB.fps('frames' | 'puppet' | 'drawn', K), LAB.record().
  */
 (function () {
   'use strict';
-  const RB = window.RB, RIG = window.RIG, ASSETS = window.ASSETS, PUPPET = window.PUPPET, DEMO = window.PUPPET_DEMO, SHEETS = window.SHEETS, GUIDE = window.GUIDE;
+  const RB = window.RB, RIG = window.RIG, ASSETS = window.ASSETS, PUPPET = window.PUPPET, DEMO = window.PUPPET_DEMO, SHEETS = window.SHEETS;
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), info = document.getElementById('info');
   const W = 1280, H = 720, Z = 1.75, GY = 590, TAU = Math.PI * 2, NC = 3, CW = Math.round(W / NC);
   const L = { mode: 'loading', paused: false, quarter: false, grey: false, bones: false, banner: null, msPose: [], trace: null, strip: null };
@@ -85,12 +85,13 @@
     });
     let nf = null;
     const note = what => (Object.keys(SHEETS.sets).length ? what + ': no new frame for this (today shown)' : what + ': no sheet loaded (today shown)');
+    const game = x => ({ drawWith: A => { RIG.setRim(null, 1); RIG.drawFighter(x, P1, g, sec1, A, { calm: false }); } });
     panel(1, 'NEW FRAMES', x => {
-      if (SHEETS.draw(x, P1, g, {}, sec1)) { nf = SHEETS.last; return 'NEW: ' + nf.kind + ' ' + (nf.i + 1) + (SHEETS.source === 'guide' ? ' (guide stand-in)' : ''); }
+      if (SHEETS.draw(x, P1, g, game(x), sec1)) { nf = SHEETS.last; return 'NEW: ' + (nf.game ? 'standing drawing + rig.js breathing' : nf.kind + ' ' + (nf.i + 1)); }
       drawn(x, P1, sec1); return note('NEW');
     });
     panel(2, 'NEW FRAMES, close-up (x2)', x => {
-      if (SHEETS.draw(x, P1, g, {}, sec1)) return 'NEW, close-up x2: ' + SHEETS.last.kind + ' ' + (SHEETS.last.i + 1);
+      if (SHEETS.draw(x, P1, g, game(x), sec1)) return 'NEW, close-up x2: ' + (SHEETS.last.game ? 'standing + breathing' : SHEETS.last.kind + ' ' + (SHEETS.last.i + 1));
       drawn(x, P1, sec1); return note('CLOSE-UP');
     }, Z * 2, 95);
     ctx.fillStyle = '#000'; for (let i = 1; i < NC; i++) ctx.fillRect(i * CW - 2, 0, 4, H);
@@ -139,20 +140,40 @@
     set('b-boxes', b => { L.bones = !L.bones; b.textContent = L.bones ? 'Boxes: on' : 'Boxes: off'; });
     set('b-greyshape', b => { L.grey = !L.grey; b.textContent = L.grey ? 'Today as grey shape: on' : 'Today as grey shape: off'; });
     document.querySelectorAll('[data-seg]').forEach(b => { b.onclick = () => { if (L.rec) return; L.mode = 'demo'; seek(DEMO.startOf(+b.dataset.seg)); }; });
-    set('b-load', async () => { say('loading the painted sheets…'); say(await SHEETS.load('painted')); });
-    set('b-guide', async () => { say('loading the guide sheets…'); say(await SHEETS.load('guide')); });
-    set('b-export', async () => { say('saving the guide sheets…'); const r = await GUIDE.exportAll(); say('saved: ' + r.join(', ')); });
+    set('b-load', async () => { say('loading the painted frames…'); say(await SHEETS.load()); });
+    set('b-fidget', b => { SHEETS.fidget = !SHEETS.fidget; b.textContent = SHEETS.fidget ? 'Warm-up fidget: on' : 'Warm-up fidget: off'; });
+    set('b-gallery', () => gallery());
     set('b-record', async () => { say('recording (about 40 s)…'); const r = await record('frames-hsina-new.webm', { passes: PILOT_PASSES, end: 'End of the clip' }); say('clip saved: ' + (r.ok ? 'clips/' + r.name : 'FAILED')); });
-    set('b-match', () => { location.href = 'play.html?frames' + (SHEETS.source === 'guide' ? '&guide' : ''); });
+    set('b-match', () => { location.href = 'play.html?frames'; });
   }
   const PILOT_PASSES = [ // the clip: every new sheet at game speed, then idle and run at quarter speed
     { title: 'IDLE · game speed\ndrawn today · new frames · new frames close-up', from: 0, to: 1, quarter: false, grey: false },
     { title: 'WALK, RUN, STOP · game speed', from: 1, to: 4, quarter: false, grey: false },
     { title: 'DASH · game speed', from: 10, to: 11, quarter: false, grey: false },
     { title: 'TURN · game speed', from: 11, to: 12, quarter: false, grey: false },
-    { title: 'IDLE · quarter speed', from: 0, to: 1, quarter: true, grey: false },
-    { title: 'RUN · quarter speed', from: 2, to: 3, quarter: true, grey: false },
+    { title: 'STAND · 10 s · breathing by js/rig.js (+ the warm-up fidget if switched on)', from: 12, to: 13, quarter: false, grey: false },
+        { title: 'RUN · quarter speed', from: 2, to: 3, quarter: true, grey: false },
   ];
+
+  // ------------------------------------------------------------------ every loaded frame, set by set, with what it feeds
+  function gallery() {
+    L.mode = 'gallery';
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1b1d24'; ctx.fillRect(0, 0, W, H);
+    const sets = Object.entries(SHEETS.sets), rowH = Math.min(96, Math.floor((H - 30) / Math.max(1, sets.length)));
+    ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('Every loaded frame (puppetlab/frames-map.js) · press any Show button to go back', 12, 20);
+    sets.forEach(([kind, set], r) => {
+      const y = 30 + r * rowH, th = rowH - 22;
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText(kind + ' (' + set.frames.length + ')', 12, y + 14);
+      ctx.fillStyle = '#9aa1b2'; ctx.font = '12px sans-serif'; ctx.fillText(set.map.state + ' · from ' + set.map.src.join(', '), 150, y + 14);
+      set.frames.forEach((fr, i) => {
+        const k = th / Math.max(fr.img.height, 1), cx = 12 + i * (W - 24) / 12;
+        ctx.drawImage(fr.img, cx, y + 18, fr.img.width * k, th);
+        ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(i + 1, cx, y + 30);
+      });
+    });
+    SHEETS.issues.forEach((msg, i) => { ctx.fillStyle = '#ff8a7a'; ctx.font = '12px sans-serif'; ctx.fillText(msg, 12, H - 10 - i * 16); });
+  }
 
   // ------------------------------------------------------------------ trace view: the skeleton over a drawing
   // LAB.trace({ sheet: 'idle', i: 0, pose: 'guard' }) or { table: {...numbers}, pose: 'base pose' }. Left: the drawing
@@ -315,7 +336,7 @@
           ctx.setTransform(1.25, 0, 0, 1.25, 80 + (j % 10) * 120 - f.x * 1.25, 260 + Math.floor(j / 10) * 90);
           if (which === 'drawn') { RIG.setRim(null, 1); RIG.drawFighter(ctx, f, g, secs[f.idx], ASSETS, {}); }
           else if (which === 'puppet') PUPPET.draw(ctx, f, g, secs[f.idx], { who: 'fps' + (j % 8) });
-          else if (!SHEETS.draw(ctx, f, g, {})) { RIG.setRim(null, 1); RIG.drawFighter(ctx, f, g, secs[f.idx], ASSETS, {}); }
+          else if (!SHEETS.draw(ctx, f, g, { drawWith: A => { RIG.setRim(null, 1); RIG.drawFighter(ctx, f, g, secs[f.idx], A, {}); } }, secs[f.idx])) { RIG.setRim(null, 1); RIG.drawFighter(ctx, f, g, secs[f.idx], ASSETS, {}); }
         }
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         if (++n < frames) return requestAnimationFrame(fr);
@@ -390,12 +411,12 @@
   }
 
   // ------------------------------------------------------------------ start
-  window.LAB = { trace, fit, still, strip: stripOf, saveStrips, showStrip, speed, fps, record, seek, step: simStep, render,
+  window.LAB = { trace, fit, still, gallery, strip: stripOf, saveStrips, showStrip, speed, fps, record, seek, step: simStep, render,
     get D() { return D; }, get J() { return J1; }, L, demo: () => { L.mode = 'demo'; } };
   info.textContent = 'loading Hsina…';
   ASSETS.load(() => ASSETS.need(['hsina'], () => {
     ui();
-    SHEETS.load('painted').then(t => { $('status').textContent = t + (SHEETS.sets.idle || SHEETS.sets.jab ? '' : ' · no painted sheet yet: press "Try with the guide sheets"'); });
+    SHEETS.load().then(t => { $('status').textContent = t; });
     newDemo(); L.mode = 'demo'; window.LAB.ready = true;
     if (/trace/.test(location.hash)) trace({});
     requestAnimationFrame(frame);

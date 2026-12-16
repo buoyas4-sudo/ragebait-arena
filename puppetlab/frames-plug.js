@@ -1,5 +1,5 @@
 /* Puppet lab (ours): runs inside the friend's game window (puppetlab/play.html?frames puts it there) and draws Hsina's
- * idle, walk, run, dash, turn (and jab) with the painted sheets from ~/IPTVORE/backups/ragebait-arena/frames-hsina/ (sheets.js); every other
+ * idle (one standing drawing, the game's own breathing), walk, run, dash, turn (and jab) with the painted frames from ~/IPTVORE/backups/ragebait-arena/frames-hsina/ (sheets.js); every other
  * state, and every other fighter, is drawn by the game as today. It wraps RIG.drawFighter and RIG.setRim from outside:
  * no file of his is changed, and the fight is never touched (drawing only, so online play is the same).
  */
@@ -13,11 +13,10 @@
   RIG.drawFighter = function (ctx, f, g, s, assets, extra) {
     if (f.char === 'hsina') { // the same sun edge light and soft shadow the sprites get (js/rig.js setRim)
       const filter = rim ? `drop-shadow(${rim.dx * px}px ${rim.dy * px}px 0 ${rim.col}) drop-shadow(${rim.sx * px}px ${rim.sy * px}px ${rim.sb * px}px ${rim.shadow})` : null;
-      if (SH.draw(ctx, f, g, { filter }, s)) return;
+      if (SH.draw(ctx, f, g, { filter, drawWith: A => drawFighter.call(RIG, ctx, f, g, s, A, extra) }, s)) return; // standing: the game's own breathing
     }
     return drawFighter.apply(this, arguments);
   };
   RIG.__frames = true;
-  const source = /guide/.test(root.parent && root.parent.location.search) ? 'guide' : 'painted';
-  SH.load(source).then(st => { console.log('[frames pilot] ' + st); root.parent && root.parent.postMessage({ framesStatus: st }, '*'); });
+  SH.load().then(st => { console.log('[frames pilot] ' + st); root.parent && root.parent.postMessage({ framesStatus: st }, '*'); });
 })(window);
