@@ -13,6 +13,10 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
        2 hair-sway drawings for Hsina, Masteri, Zoubir, Jokafi, Rouge; 2 clothes drawings for Mayyoue's open shirt,
        Masteri's open jacket, Bishop's hammer and belt.
 
+3. [ ] Skeleton test result (docs/SKELETON_TEST.md): the owner watches the clip and picks (a) helper layers on the
+       drawings (swinging hair for Hsina first, then clothes, boxes per pose), (b) a proper Hsina puppet with clean
+       parts, or (c) drop it. Test fighter for all trials: Hsina.
+
 ## Open, game feel (owner's order, 15 Dec 2026)
 1. [ ] Feel references: Brawlhalla (attacks send people flying, fast and smooth) and Dragon Ball FighterZ (the reward
        when a combo or a super lands). The feel only, never their characters, art or sounds.
@@ -44,6 +48,7 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
 - [ ] Owner: see the guard refuse for real from Terminal: `git push --dry-run origin hsinix-dev:main` must print REFUSED.
 
 ## Done
+- [x] 16 Dec 2026: skeleton test, look-only (puppet Hsina next to drawn Hsina). Handoff 2026-12-16-skeleton-test.
 - [x] 15 Dec 2026: idle that looks alive, code only (the owner's first pick): one base pose, breathing in bands,
       rigid head, rare fidgets. Not on itch.io yet. Handoff 2026-12-15-breathing-idle.
 - [x] 15 Dec 2026: feel check of the 14 fighters: FRAME_TABLE, FEEL_CHECK, FIGHTING_STYLES (draft), play-test notes.
