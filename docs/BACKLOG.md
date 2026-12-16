@@ -5,7 +5,10 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
 ## Open, top (owner, 16 Dec 2026)
 1. [ ] A proper Hsina puppet: skeleton first, then art made to fit it. Plan: docs/PUPPET_PLAN.md (14 steps).
        - [x] Step 1, grey Hsina (16 Dec 2026): approved ("the motion feels right"). Handoff 2026-12-16-puppet-step1.
-       - [ ] Step 2, the art: body parts drawn in code by Claude, head/hair/hands/feet lifted from his art; no outside
+       - [ ] Step 2a, head proportions (owner, 16 Dec): forehead shorter, hair smaller, head vs body. Three versions in
+             puppetlab/proportions.html (A as drawn, B a little smaller, C clearly smaller). Waiting for the owner's pick.
+             Handoff 2026-12-16-puppet-head-sizes.
+       - [ ] Step 2, the art (after the pick, fitted to it): body parts drawn in code by Claude, head/hair/hands/feet lifted from his art; no outside
              picture generators. Fallback: ChatGPT or the friend with the stencil. Handoff 2026-12-16-puppet-step2-brief.
        - Owner's rules: motion designed fresh (not copied from the drawings); hair is never a hitbox; big hits and jumps
          move for real (tumbling, trailing, whipping), never a static picture.

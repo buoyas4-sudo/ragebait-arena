@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<!-- Puppet lab (ours): Hsina's head proportions, three versions side by side on his own idle drawing.
+     Start: python3 puppetlab/serve.py, then open http://localhost:8766/puppetlab/proportions.html -->
+<title>Puppet lab: Hsina's head, three sizes</title>
+<style>body{margin:0;background:#1a1b20;color:#ccc;font:13px sans-serif}canvas{display:block;width:100%;max-width:1280px;height:auto}</style>
+</head><body>
+<canvas id="cv" width="1280" height="900"></canvas>
+<script src="headfix.js"></script>
+<script>
+(async function () {
+  const cv = document.getElementById('cv'), x = cv.getContext('2d'), HF = window.HEADFIX, L = HF.LANDMARKS.idle0;
+  const img = new Image(); img.src = '../assets/fighters/hsina/' + L.sheet + '.png'; await img.decode();
+  const WORLD = 190 / (L.feet - L.hairTop); // world px per sheet px (the body is 190 world px tall today)
+  const out = HF.VERSIONS.map(v => Object.assign({ v }, HF.fix(img, L, v)));
+  x.fillStyle = '#e9e7e2'; x.fillRect(0, 0, 1280, 900);
+  out.forEach(({ v, cv: fig, n }, i) => {
+    const X = i * 427;
+    if (i) { x.fillStyle = '#9a978f'; x.fillRect(X - 1, 0, 2, 900); }
+    // title and numbers
+    x.fillStyle = '#111'; x.font = 'bold 22px sans-serif'; x.fillText(v.name, X + 14, 30);
+    x.font = '14px sans-serif'; x.fillStyle = '#333';
+    const pct = a => Math.round(a / n.height * 100) + ' %', heads = (n.height / n.skull).toFixed(1);
+    x.fillText('head ' + pct(n.skull) + ' of his height (' + heads + ' heads tall)', X + 14, 52);
+    x.fillText('head with hair ' + pct(n.withHair) + ' · forehead ' + Math.round(n.forehead * WORLD * 10) / 10 + ' px', X + 14, 70);
+    x.fillText('height ' + Math.round(n.height * WORLD) + ' px (today 190) · body unchanged', X + 14, 88);
+    // big figure on a floor, with a ruler in head heights
+    const k = 0.6, gy = 540, fx = X + 70;
+    x.fillStyle = '#c9c5bc'; x.fillRect(X + 10, gy, 405, 3);
+    x.drawImage(fig, fx, gy - L.feet * k, fig.width * k, fig.height * k);
+    x.strokeStyle = '#b3261e'; x.fillStyle = '#b3261e'; x.lineWidth = 1.5; x.font = 'bold 11px sans-serif';
+    x.beginPath(); x.moveTo(X + 40, gy); x.lineTo(X + 40, gy - n.height * k); x.stroke();
+    for (let m = 0; m * n.skull <= n.height + 1; m++) {
+      const yy = gy - m * n.skull * k; x.beginPath(); x.moveTo(X + 32, yy); x.lineTo(X + 48, yy); x.stroke();
+      if (m) x.fillText(m, X + 18, yy + 4);
+    }
+    // the head's own lines: crown (estimated), hairline, brows, chin
+    const head = (y, lab, col) => { const yy = gy - (L.feet - y) * k; x.strokeStyle = col; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(fx + 20, yy); x.lineTo(fx + 230, yy); x.stroke(); x.setLineDash([]); x.fillStyle = col; x.fillText(lab, fx + 232, yy + 4); };
+    const sc = y => L.pivot[1] - (L.pivot[1] - y) * v.head, c = Math.round(v.forehead * (L.brow - L.hairline));
+    head(n.top, 'hair top', '#6b4a2b'); head(sc(L.hairline + c), 'hairline', '#1d6fd6'); head(sc(L.brow), 'brows', '#1d6fd6'); head(n.chin, 'chin', '#2b8a3e');
+    // small: about game size
+    const ks = 0.24;
+    x.drawImage(fig, X + 335, gy - L.feet * ks, fig.width * ks, fig.height * ks);
+    x.fillStyle = '#555'; x.font = '11px sans-serif'; x.fillText('small', X + 360, gy + 16);
+    // close-up of the head
+    const cx0 = 20, cy0 = 0, cw = 320, ch = 290, kc = 1.15;
+    x.save(); x.beginPath(); x.rect(X + 22, 560, cw * kc, ch * kc); x.clip();
+    x.fillStyle = '#f4f2ee'; x.fillRect(X + 22, 560, cw * kc, ch * kc);
+    x.drawImage(fig, cx0, cy0, cw, ch, X + 22, 560, cw * kc, ch * kc);
+    x.restore();
+    x.strokeStyle = '#9a978f'; x.lineWidth = 1; x.strokeRect(X + 22, 560, cw * kc, ch * kc);
+    window.__n = (window.__n || []).concat([{ name: v.name, n }]);
+  });
+  window.__done = true;
+})();
+</script>
+</body></html>
