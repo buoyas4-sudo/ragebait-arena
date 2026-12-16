@@ -1,16 +1,26 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
-<!-- Puppet lab (ours): the friend's real game in a frame, with puppet Hsina plugged in from outside (plug.js).
-     None of his files is changed. Every Hsina in this window is the puppet; U switches puppet / drawings.
-     Start: python3 puppetlab/serve.py, then open http://localhost:8766/puppetlab/play.html -->
-<title>Puppet lab: play grey Hsina</title>
-<style>html,body{margin:0;height:100%;background:#120a16;overflow:hidden}iframe{border:0;display:block;width:100%;height:100%}</style>
+<!-- Puppet lab (ours): the friend's real game in a frame, with a lab plug added from outside. None of his files is changed.
+     play.html?frames        Hsina's idle and jab drawn with the painted sheets in ~/IPTVORE/backups/ragebait-arena/frames-hsina/
+     play.html?frames&guide  the same with the grey guide sheets as a stand-in
+     play.html               grey Hsina (the pose guide) as a puppet
+     Start: python3 puppetlab/serve.py, then open http://localhost:8766/puppetlab/ and use its buttons. -->
+<title>Puppet lab: a real match</title>
+<style>html,body{margin:0;height:100%;background:#120a16;overflow:hidden;font:14px sans-serif}iframe{border:0;display:block;width:100%;height:calc(100% - 40px)}
+#bar{height:40px;display:flex;gap:8px;align-items:center;padding:0 10px;background:#1d1824;color:#ddd}
+button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid #555;background:#2c2635;color:#fff;cursor:pointer}button:focus-visible{outline:2px solid #ffd36b}</style>
 </head><body>
-<iframe id="game" src="../index.html"></iframe>
+<div id="bar"><a href="./" style="color:#9fe0ff">Back to the lab</a><button id="tog" type="button">New frames: on</button><span id="st">loading…</span></div>
+<iframe id="game" src="../index.html" title="the game"></iframe>
 <script>
-  const frame = document.getElementById('game');
+  const frame = document.getElementById('game'), q = location.search, frames = /frames/.test(q);
+  const tog = document.getElementById('tog'), st = document.getElementById('st');
+  if (!frames) { tog.hidden = true; st.textContent = 'grey Hsina (pose guide) plugged in'; }
+  addEventListener('message', e => { if (e.data && e.data.framesStatus) st.textContent = 'Hsina idle and jab: ' + e.data.framesStatus + ' · pick Hsina in the game'; });
+  tog.onclick = () => { const S = frame.contentWindow.SHEETS; if (!S) return; S.on = !S.on; tog.textContent = 'New frames: ' + (S.on ? 'on' : 'off'); frame.focus(); };
   frame.addEventListener('load', () => {
     const doc = frame.contentWindow.document;
-    for (const name of ['puppet.js', 'puppet-hsina.js', 'headfix.js', 'art-hsina.js', 'plug.js']) {
+    const files = frames ? ['sheets.js', 'frames-plug.js'] : ['puppet.js', 'puppet-hsina.js', 'plug.js'];
+    for (const name of files) {
       const s = doc.createElement('script'); s.src = 'puppetlab/' + name; s.async = false; doc.head.appendChild(s);
     }
     frame.focus();

@@ -1,13 +1,13 @@
 # Puppet lab server (ours). Serves the game folder read-only on http://localhost:8766 (the lab: /puppetlab/,
 # the real game with grey Hsina: /puppetlab/play.html), shows saved clips and strips under /backups/, and saves
-# POSTed files ONLY into ~/IPTVORE/backups/ragebait-arena/ (clips/, puppet-hsina/strips/, puppet-hsina/trace/),
+# POSTed files ONLY into ~/IPTVORE/backups/ragebait-arena/ (clips/, puppet-hsina/strips/, puppet-hsina/trace/, frames-hsina/),
 # outside the repo. Run from the game folder: python3 puppetlab/serve.py   (Ctrl+C stops it)
 import http.server, os, re, functools, posixpath, urllib.parse
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BACK = os.path.expanduser('~/IPTVORE/backups/ragebait-arena')
 DEST = {'clips': os.path.join(BACK, 'clips'), 'strips': os.path.join(BACK, 'puppet-hsina', 'strips'),
-        'trace': os.path.join(BACK, 'puppet-hsina', 'trace')}
+        'trace': os.path.join(BACK, 'puppet-hsina', 'trace'), 'frames': os.path.join(BACK, 'frames-hsina')}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -25,7 +25,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
     def do_POST(self):
-        m = re.match(r'^/save/(clips|strips|trace)/([A-Za-z0-9_.-]+\.(png|webm|json))$', self.path)
+        m = re.match(r'^/save/(clips|strips|trace|frames)/([A-Za-z0-9_.-]+\.(png|webm|json))$', self.path)
         if not m:
             self.send_error(403)
             return

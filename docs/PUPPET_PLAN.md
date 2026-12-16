@@ -76,6 +76,10 @@ Pose tables (plain text that I edit; no editor to learn):
 Honest limit: the head will not turn freely. It stays in 3/4 view, as in almost all his drawings, plus one back-of-head picture.
 
 ## 4. The art (step 2)
+- **Owner's verdict (16 Dec 2026, after the bent drawing):** no to the puppet as the fighter's look (cut-out and bent
+  drawing both, "a 2011 browser game"), no hair physics. **New route:** grey Hsina is the POSE GUIDE; the final frames
+  are painted drawings played as sprites like today, many more of them. Pilot: guide sheets for idle (12) and jab (6),
+  an image-tool prompt, a sheet player in the lab (handoff 2026-12-16-pose-guide-pilot). The text below is history.
 - **Owner's verdict (16 Dec 2026, after the cut-out art):** "it looks like a cheap flash game, the old drawings are ten
   times better." Keep the skeleton, pose tables and motion; change the skin. **New direction:** his painted drawings ON
   the puppet, not cut into parts: a mesh over each drawing, bound to the bones, the skeleton bends the whole painting
