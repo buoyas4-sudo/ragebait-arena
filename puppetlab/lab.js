@@ -1,17 +1,20 @@
 /* Puppet lab page (ours): drawn Hsina (the game's own drawing code) next to grey Hsina, both on the real fight
  * simulation. The game's files are only read.
+ * Three columns: the drawings today · the cut-out puppet · the bent drawing (bend.js: his drawings bent by the skeleton).
  * Keys: Space pause · . one tick (paused) · Q quarter speed · G both as grey shapes (motion against motion) · A art / grey puppet · B bones
+ *       M the bent drawing's mesh · W bent drawing in WebGL / Canvas 2D
  *       1-9, 0 jump to a part of the demo · S save the jab and kick strips · R record the clip · Esc back to the demo.
+ * Bent-drawing test: LAB.bendClips(), LAB.bendStills(), LAB.speed().
  * Console: LAB.trace({ sheet, i, pose, table }), LAB.fit(points), LAB.strip('jab' | 'kick'), LAB.speed(), LAB.record().
  */
 (function () {
   'use strict';
   const RB = window.RB, RIG = window.RIG, ASSETS = window.ASSETS, PUPPET = window.PUPPET, DEMO = window.PUPPET_DEMO;
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), info = document.getElementById('info');
-  const W = 1280, H = 720, Z = 1.75, GY = 590, TAU = Math.PI * 2;
-  const L = { mode: 'loading', paused: false, quarter: false, grey: false, art: true, bones: false, banner: null, msPose: [], trace: null, strip: null };
+  const W = 1280, H = 720, Z = 1.75, GY = 590, TAU = Math.PI * 2, NC = 3, CW = Math.round(W / NC);
+  const L = { mode: 'loading', paused: false, quarter: false, grey: false, art: true, bones: false, banner: null, msPose: [], msBend: [], trace: null, strip: null };
   let D = null, sec1 = null, sec2 = null, J1 = null;
-  const greyCv = document.createElement('canvas'); greyCv.width = 640; greyCv.height = 720;
+  const greyCv = document.createElement('canvas'); greyCv.width = W; greyCv.height = 720;
   const greyX = greyCv.getContext('2d');
 
   // ------------------------------------------------------------------ the demo simulation
@@ -36,19 +39,19 @@
   }
   function drawn(x, f, sec) { RIG.setRim(null, 1); RIG.drawFighter(x, f, D.g, sec, ASSETS, { calm: false }); }
   function panel(ix, label, body) {
-    const x0 = ix * 640, cam = camOf();
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, 640, H); ctx.clip();
+    const x0 = ix * CW, cam = camOf();
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, CW, H); ctx.clip();
     const grd = ctx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#2b3442'); grd.addColorStop(1, '#4b4f5c');
-    ctx.fillStyle = grd; ctx.fillRect(x0, 0, 640, H);
-    ctx.save(); ctx.translate(x0 + 320, GY); ctx.scale(Z, Z); ctx.translate(-cam.x, -cam.y);
+    ctx.fillStyle = grd; ctx.fillRect(x0, 0, CW, H);
+    ctx.save(); ctx.translate(x0 + CW / 2, GY); ctx.scale(Z, Z); ctx.translate(-cam.x, -cam.y);
     floor(ctx, cam.x, 0);
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(D.P1.x, 2, 40, 7, 0, 0, TAU); ctx.fill();
     if (D.seg().seg.foe) { ctx.save(); ctx.globalAlpha = 0.45; drawn(ctx, D.P2, sec2); ctx.restore(); }
     const note = body(ctx);
     if (L.bones) boxes(ctx, ix);
     ctx.restore();
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x0, 0, 640, 34);
-    ctx.fillStyle = ix ? '#ffd36b' : '#9fe0ff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x0, 0, CW, 34);
+    ctx.fillStyle = ['#9fe0ff', '#ffd36b', '#9dff9a'][ix]; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(note || label, x0 + 14, 23);
     ctx.restore();
   }
@@ -78,10 +81,11 @@
   }
   function render() {
     const P1 = D.P1, g = D.g;
-    panel(0, L.grey ? 'BEFORE, as a grey shape (motion only)' : 'BEFORE: the drawings today', x => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    panel(0, L.grey ? 'DRAWN, as a grey shape (motion only)' : 'DRAWN: the game today', x => {
       if (L.grey) greyShape(x, y => drawn(y, P1, sec1)); else drawn(x, P1, sec1);
     });
-    panel(1, L.art && PUPPET.ART_STYLE && PUPPET.ART_STYLE.ready ? 'NEW: puppet Hsina in art' : 'NEW: grey Hsina, motion made for the skeleton', x => {
+    panel(1, L.art && PUPPET.ART_STYLE && PUPPET.ART_STYLE.ready ? 'CUT-OUT puppet (art-hsina.js)' : 'GREY puppet', x => {
       const t0 = performance.now();
       const ok = PUPPET.draw(x, P1, g, sec1, { calm: false, who: 'lab', style: L.art ? undefined : PUPPET.GREY });
       L.msPose.push(performance.now() - t0); if (L.msPose.length > 120) L.msPose.shift();
@@ -89,7 +93,16 @@
       if (!ok) { drawn(x, P1, sec1); return 'DRAWING (this move is not in the puppet yet)'; }
       return null;
     });
-    ctx.fillStyle = '#000'; ctx.fillRect(638, 0, 4, H);
+    let bi = null;
+    panel(2, 'BENT: his drawing on the skeleton', x => {
+      const t0 = performance.now();
+      const ok = window.BEND && BEND.draw(x, P1, g, sec1, { calm: false, who: 'lab' });
+      L.msBend.push(performance.now() - t0); if (L.msBend.length > 120) L.msBend.shift();
+      if (!ok) { drawn(x, P1, sec1); return 'DRAWING (this move is not in the puppet yet)'; }
+      bi = BEND.info('lab');
+      return 'BENT: ' + bi.drawing + (bi.bent ? '' : ' (key pose, not bent)') + (bi.from ? '  <- ' + bi.from + ' ' + Math.round(bi.u * 100) + '%' : '');
+    });
+    ctx.fillStyle = '#000'; for (let i = 1; i < NC; i++) ctx.fillRect(i * CW - 2, 0, 4, H);
     const { seg, t } = D.seg();
     ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, H - 40, W, 40);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
@@ -98,10 +111,10 @@
     if (L.banner) banner(L.banner);
     if (L.rec) { ctx.fillStyle = '#f33'; ctx.beginPath(); ctx.arc(W - 22, 18, 7, 0, TAU); ctx.fill(); }
     const ms = L.msPose.length ? L.msPose.reduce((a, b) => a + b, 0) / L.msPose.length : 0;
-    const ji = J1 && J1.info;
+    const ji = J1 && J1.info, mb = L.msBend.length ? L.msBend.reduce((a, b) => a + b, 0) / L.msBend.length : 0;
     info.textContent = 'tick ' + D.tick + ' · ' + seg.name + ' t' + t + ' · state ' + P1.state + (P1.atk ? ' atk.t ' + P1.atk.t : '') +
       ' · clip ' + (ji ? ji.clip + (ji.key ? ':' + ji.key : '') + ' t' + ji.t + (ji.blend ? ' blend ' + ji.blend.toFixed(2) : '') : 'drawing') +
-      ' · puppet ' + ms.toFixed(3) + ' ms' + (L.paused ? ' · PAUSED' : '');
+      ' · puppet ' + ms.toFixed(3) + ' ms · bent (' + (window.BEND ? BEND.OPT.mode : '-') + ') ' + mb.toFixed(3) + ' ms' + (L.paused ? ' · PAUSED' : '');
   }
   function banner(text) {
     ctx.fillStyle = 'rgba(10,12,20,.82)'; ctx.fillRect(0, H / 2 - 60, W, 120);
@@ -138,6 +151,8 @@
     else if (k === 'g' || k === 'G') L.grey = !L.grey;
     else if (k === 'a' || k === 'A') L.art = !L.art;
     else if (k === 'b' || k === 'B') L.bones = !L.bones;
+    else if ((k === 'm' || k === 'M') && window.BEND) BEND.OPT.wire = !BEND.OPT.wire;
+    else if ((k === 'w' || k === 'W') && window.BEND) { BEND.OPT.mode = BEND.OPT.mode === 'gl' ? '2d' : 'gl'; L.msBend.length = 0; }
     else if (k === 's' || k === 'S') saveStrips();
     else if (k === 'r' || k === 'R') record();
     else if (/^[0-9]$/.test(k)) { const i = (+k + 9) % 10; if (i < DEMO.SEGMENTS.length) seek(DEMO.startOf(i)); }
@@ -286,6 +301,37 @@
     const k = Math.min(W / c.width, H / c.height); ctx.drawImage(c, 0, 0, c.width * k, c.height * k);
   }
 
+  // ------------------------------------------------------------------ real frame rate: K fighters drawn every frame on the
+  // visible lab canvas (the pane must be on screen). LAB.fps('bent' | 'puppet' | 'drawn', K). The honest test for WebGL,
+  // whose cost is mostly the copy into the 2D canvas, which the processor timings below do not see.
+  function fps(which, K, frames) {
+    K = K || 8; frames = frames || 120;
+    const g = RB.newGame({ chars: Array(8).fill('hsina'), mode: 'br', big: true }), secs = g.fighters.map(() => RIG.makeSecondary());
+    const keep = L.mode; L.mode = 'bench';
+    return new Promise(res => {
+      let n = 0, last = 0; const dts = [];
+      const fr = ts => {
+        if (last) dts.push(ts - last); last = ts;
+        RB.step(g, g.fighters.map((f, k) => (k % 2 && (n % 120) < 60 ? { r: 1 } : {}))); g.events.length = 0;
+        g.fighters.forEach((f, k) => RIG.updateSecondary(secs[k], f));
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#333'; ctx.fillRect(0, 0, W, H);
+        for (let j = 0; j < K; j++) {
+          const f = g.fighters[j % 8];
+          ctx.setTransform(1.25, 0, 0, 1.25, 80 + (j % 10) * 120 - f.x * 1.25, 260 + Math.floor(j / 10) * 90);
+          if (which === 'drawn') { RIG.setRim(null, 1); RIG.drawFighter(ctx, f, g, secs[f.idx], ASSETS, {}); }
+          else if (which === 'puppet') PUPPET.draw(ctx, f, g, secs[f.idx], { who: 'fps' + (j % 8) });
+          else BEND.draw(ctx, f, g, secs[f.idx], { who: 'fps' + j });
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (++n < frames) return requestAnimationFrame(fr);
+        L.mode = keep;
+        const m = dts.reduce((a, b) => a + b, 0) / dts.length; dts.sort((a, b) => a - b);
+        res({ which, K, fps: +(1000 / m).toFixed(1), p95ms: +dts[Math.floor(dts.length * 0.95)].toFixed(1) });
+      };
+      requestAnimationFrame(fr);
+    });
+  }
+
   // ------------------------------------------------------------------ speed probe: ms per puppet, 8 Hsinas (Royale)
   function speed(frames) {
     frames = frames || 240;
@@ -293,7 +339,8 @@
     const secs = g.fighters.map(() => RIG.makeSecondary());
     const c = document.createElement('canvas'); c.width = 1920; c.height = 1080;
     const x = c.getContext('2d');
-    let tPuppet = 0, tPaint = 0, tDrawn = 0, n = 0;
+    let tPuppet = 0, tPaint = 0, tDrawn = 0, tGl = 0, t2d = 0, n = 0;
+    const mode = window.BEND && BEND.OPT.mode;
     for (let i = 0; i < frames; i++) {
       RB.step(g, g.fighters.map((f, k) => (k % 2 && (i % 120) < 60 ? { r: 1 } : k % 3 === 0 && i % 90 === 10 ? { u: 1 } : {})));
       g.events.length = 0;
@@ -303,11 +350,17 @@
         let t0 = performance.now(); PUPPET.draw(x, f, g, secs[f.idx], { who: 'speed' + f.idx }); tPuppet += performance.now() - t0;
         t0 = performance.now(); PUPPET.draw(x, f, g, secs[f.idx], { who: 'speed' + f.idx }); tPaint += performance.now() - t0; // same tick again (fast screens)
         t0 = performance.now(); RIG.setRim(null, 1); RIG.drawFighter(x, f, g, secs[f.idx], ASSETS, {}); tDrawn += performance.now() - t0;
+        if (window.BEND && BEND.ready) {
+          BEND.OPT.mode = 'gl'; t0 = performance.now(); BEND.draw(x, f, g, secs[f.idx], { who: 'speedgl' + f.idx }); tGl += performance.now() - t0;
+          if (i % 8 === 0) { BEND.OPT.mode = '2d'; t0 = performance.now(); BEND.draw(x, f, g, secs[f.idx], { who: 'speed2d' + f.idx }); t2d += (performance.now() - t0) * 8; }
+        }
         n++;
       }
     }
     x.getImageData(0, 0, 1, 1); // wait for the drawing to finish
-    return { puppetMsNewTick: +(tPuppet / n).toFixed(3), puppetMsSameTick: +(tPaint / n).toFixed(3), drawnMs: +(tDrawn / n).toFixed(3), fighters: 8, frames };
+    if (window.BEND) BEND.OPT.mode = mode;
+    return { puppetMsNewTick: +(tPuppet / n).toFixed(3), puppetMsSameTick: +(tPaint / n).toFixed(3), drawnMs: +(tDrawn / n).toFixed(3),
+      bentGlMs: +(tGl / n).toFixed(3), bent2dMs: +(t2d / n).toFixed(3), fighters: 8, frames };
   }
 
   // ------------------------------------------------------------------ the clip: three passes, saved outside the repo
@@ -317,7 +370,7 @@
     if (L.rec) return 'busy';
     name = name || 'puppet-step1-hsina-grey.webm';
     const N = DEMO.SEGMENTS.length;
-    const passes = [
+    const passes = (opt && opt.passes) || [
       { title: '1 · Full speed\nleft: BEFORE, the drawings today · right: NEW, puppet Hsina', from: 0, to: N, quarter: false, grey: false },
       { title: '2 · Quarter speed\njab, kick, jump, getting hit', from: 4, to: 9, quarter: true, grey: false },
     ];
@@ -348,11 +401,46 @@
     return window.__clip;
   }
 
+  // ------------------------------------------------------------------ the bent-drawing test: a still and a clip of each move
+  // Three columns each (drawn today · cut-out puppet · bent drawing). Saved outside the repo (strips/, clips/).
+  const BEND_MOVES = {
+    idle: { seg: 0, at: 120, title: 'IDLE (breathing)' },
+    jab: { seg: 4, at: 13, title: 'JAB (Ping Jab), on its hit tick' },       // press on t6, hits on atk.t 5-7
+    launch: { seg: 8, at: 44, title: 'LAUNCHED by a heavy hit, in flight' },
+  };
+  async function bendStills() {
+    const out = [];
+    for (const k in BEND_MOVES) {
+      const m = BEND_MOVES[k];
+      L.mode = 'demo'; L.paused = true; seek(DEMO.startOf(m.seg) + m.at - 30);
+      for (let i = 0; i < 30; i++) { render(); simStep(); } // drawn ticks before, so the bent drawing's memory is real
+      render();
+      const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      out.push([k, await post('strips/hsina-bend-' + k + '.png', blob)]);
+    }
+    L.paused = false;
+    return out;
+  }
+  async function bendClips() {
+    const out = [];
+    for (const k in BEND_MOVES) {
+      const m = BEND_MOVES[k], s = m.seg, t = m.title;
+      const passes = k === 'idle'
+        ? [{ title: 'IDLE · full speed\ndrawn today · cut-out puppet · bent drawing', from: s, to: s + 1, quarter: false, grey: false }]
+        : [{ title: t.split(',')[0] + ' · full speed\ndrawn today · cut-out puppet · bent drawing', from: s, to: s + 1, quarter: false, grey: false },
+          { title: t.split(',')[0] + ' · again, full speed', from: s, to: s + 1, quarter: false, grey: false },
+          { title: t.split(',')[0] + ' · quarter speed', from: s, to: s + 1, quarter: true, grey: false }];
+      out.push(await record('bend-' + k + '.webm', { passes, end: 'End: ' + t.split(',')[0] }));
+    }
+    return out;
+  }
+
   // ------------------------------------------------------------------ start
-  window.LAB = { trace, fit, still, strip: stripOf, saveStrips, showStrip, speed, record, seek, step: simStep, render,
+  window.LAB = { trace, fit, still, strip: stripOf, saveStrips, showStrip, speed, fps, record, seek, bendStills, bendClips, step: simStep, render,
     get D() { return D; }, get J() { return J1; }, L, demo: () => { L.mode = 'demo'; } };
   info.textContent = 'loading Hsina…';
   ASSETS.load(() => ASSETS.need(['hsina'], () => {
+    if (window.BEND) BEND.loaded.then(() => BEND.start());
     newDemo(); L.mode = 'demo'; window.LAB.ready = true;
     if (/trace/.test(location.hash)) trace({});
     requestAnimationFrame(frame);

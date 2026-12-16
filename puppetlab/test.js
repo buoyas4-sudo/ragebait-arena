@@ -106,5 +106,51 @@ for (const c of ['idle', 'walk', 'run', 'air', 'land', 'atk', 'hit']) ok(clips[c
   RB.step(g2, [{ lp: true }, {}]);
   for (let i = 0; i < 14; i++) { RB.step(g2, [{}, {}]); g2.events.length = 0; const J = P.pose(j, g2, null, { calm: true }); if (J) ok(J.P[I.sL] <= 1.02, 'calm: no stretch'); }
 }
+// 6. the bent-drawing binds: every bone of a drawing that gets bent lies on the painted body, never outside its outline
+// (sampled every half px along the bone, on his packed sheet, read only). A drawing marked bend: false is only shown.
+{
+  require('./bind-hsina');
+  const fs = require('node:fs'), zlib = require('node:zlib'), path = require('node:path');
+  const png = file => { // RGBA, 8 bit, not interlaced (his packed sheets)
+    const b = fs.readFileSync(file), w = b.readUInt32BE(16), h = b.readUInt32BE(20), idat = [];
+    ok(b[24] === 8 && b[25] === 6 && b[28] === 0, path.basename(file) + ' is plain RGBA');
+    for (let o = 8; o < b.length;) { const n = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8); if (t === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + n)); o += 12 + n; }
+    const raw = zlib.inflateSync(Buffer.concat(idat)), px = Buffer.alloc(w * h * 4), st = w * 4;
+    for (let y = 0; y < h; y++) {
+      const f = raw[y * (st + 1)], row = raw.subarray(y * (st + 1) + 1, (y + 1) * (st + 1));
+      for (let i = 0; i < st; i++) {
+        const a = i >= 4 ? px[y * st + i - 4] : 0, u = y ? px[(y - 1) * st + i] : 0, c = y && i >= 4 ? px[(y - 1) * st + i - 4] : 0;
+        const p = a + u - c, pa = Math.abs(p - a), pb = Math.abs(p - u), pc = Math.abs(p - c);
+        px[y * st + i] = (row[i] + [0, a, u, (a + u) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? u : c][f]) & 255;
+      }
+    }
+    return { w, h, px };
+  };
+  const sheets = {}, B = global.PUPPET_BIND;
+  let bound = 0, worst = 1;
+  for (const name in B.hsina) {
+    const d = B.hsina[name];
+    if (!d.bend) continue;
+    const S = sheets[d.sheet] || (sheets[d.sheet] = png(path.join(__dirname, '../assets/fighters/hsina/packed_sheet_' + d.sheet + '.png')));
+    const F = d.frame, painted = (wx, wy) => { // alpha of the drawing at a world point (the best of the 3x3 pixels round it)
+      const sx = Math.round(F.src[0] + F.ax + wx / F.scale), sy = Math.round(F.src[1] + F.ay + wy / F.scale);
+      let m = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = sx + dx, y = sy + dy;
+        if (x >= F.src[0] && y >= F.src[1] && x < F.src[0] + F.src[2] && y < F.src[1] + F.src[3]) m = Math.max(m, S.px[(y * S.w + x) * 4 + 3]);
+      }
+      return m;
+    };
+    for (const [bone, a, b] of B.BONES) {
+      const A = d.J[a], E = d.J[b], n = Math.max(1, Math.ceil(Math.hypot(E[0] - A[0], E[1] - A[1]) * 2));
+      let out = 0;
+      for (let i = 0; i <= n; i++) if (painted(A[0] + (E[0] - A[0]) * i / n, A[1] + (E[1] - A[1]) * i / n) < 128) out++;
+      ok(out === 0, name + ': bone ' + bone + ' (' + a + ' to ' + b + ') leaves the body outline at ' + out + ' of ' + (n + 1) + ' points');
+      bound++;
+    }
+  }
+  ok(bound >= 5 * B.BONES.length, 'at least five drawings are bound for bending (' + bound / B.BONES.length + ')');
+}
+
 console.log('puppet test:', checks, 'checks passed · biggest joint move', maxJump.toFixed(1), 'px/tick · foot slide', maxSlide.toFixed(2),
   'px · foot off the floor', maxSink.toFixed(2), 'px · clips', JSON.stringify(clips));

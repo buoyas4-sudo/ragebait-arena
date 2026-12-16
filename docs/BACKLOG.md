@@ -7,8 +7,12 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
        - [x] Step 1, grey Hsina (16 Dec 2026): approved ("the motion feels right"). Handoff 2026-12-16-puppet-step1.
        - [x] Step 2a, head proportions (16 Dec): the owner picked B (head x0.9, forehead -30 %, hair 75 %).
        - [x] Step 2, cut-out art (16 Dec): built, owner said no ("cheap flash game"). Kept as column 2 for comparison.
-       - [ ] Step 2b, the bent drawing (owner's new direction): his drawings on the puppet, bent by a mesh bound to the
-             bones, blending to his next drawing at big pose changes; test idle, jab, launch first. Handoff 2026-12-16-puppet-art-cutout.
+       - [x] Step 2b, the bent drawing, first test (16 Dec): idle, jab, launch in three columns; joints placed by hand on
+             the real body (overlay sheet), folded drawings (crouch, tucked fall) never bent. Waits for the owner's verdict.
+             Handoff 2026-12-16-puppet-bent-drawing.
+       - [ ] If the owner says yes: the speed (about 1.5 ms per bent puppet in real frame time, budget 0.4: the copy from
+             WebGL into the 2D canvas; idea: one WebGL pass for all fighters), a drawing for the jab's in-between (the
+             wind-up's forearm points at the camera and smears when stretched), forehead of head B on every drawing.
        - [-] (dropped) Step 2 as first briefed: body parts drawn in code by Claude, head/hair/hands/feet lifted from his art; no outside
              picture generators. Fallback: ChatGPT or the friend with the stencil. Handoff 2026-12-16-puppet-step2-brief.
        - Owner's rules: motion designed fresh (not copied from the drawings); hair is never a hitbox; big hits and jumps

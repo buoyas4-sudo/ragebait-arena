@@ -11,6 +11,7 @@
 - Puppet step 1 done and approved by the owner (16 Dec): grey Hsina in puppetlab/ (lab only), handoff 2026-12-16-puppet-step1.
 - Head size picked: **B** (16 Dec). Cut-out art puppet built (puppetlab/art-hsina.js): **owner said no** ("looks like a
   cheap flash game, the old drawings are ten times better"). Handoff 2026-12-16-puppet-art-cutout.
-- **Next: the bent-drawing test** (owner's new direction): his painted drawings on the skeleton, bent by a mesh bound to
-  the bones, tested on idle, jab and launch, in three columns (drawn / cut-out / bent). Not started.
-  Plan: docs/PUPPET_PLAN.md. Still open: the owner plays the idle; the combat design plan (BACKLOG "Open, first" 1).
+- **Bent-drawing test done** (16 Dec, lab only, handoff 2026-12-16-puppet-bent-drawing): his drawings bent by the
+  skeleton, three columns (drawn / cut-out / bent) for idle, jab, launch; stills and clips in ~/IPTVORE/backups/.
+  **Waits for the owner's verdict** (yes, no, or which parts). Still open: the owner plays the idle; the combat design
+  plan (BACKLOG "Open, first" 1).

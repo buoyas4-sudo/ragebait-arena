@@ -81,7 +81,11 @@ Honest limit: the head will not turn freely. It stays in 3/4 view, as in almost 
   the puppet, not cut into parts: a mesh over each drawing, bound to the bones, the skeleton bends the whole painting
   (lean, stretch, twist, snap, settle), switching to his next drawing with a blend at big pose changes; hair, jacket and
   launches move with the bones. First an honest test on idle, jab and launch. Head size B (picked 16 Dec) still applies.
-  The text below is the older route, now replaced.
+  **First test built (16 Dec, handoff 2026-12-16-puppet-bent-drawing):** puppetlab/bind-hsina.js (joints placed by hand
+  on the real body; node test fails if a bone leaves the painted outline) and puppetlab/bend.js (grid mesh, bones turn
+  the drawing from the puppet pose it stands for, nearest drawing per clip, short crossfades, cuts at a new kind of clip).
+  Owner's rule (16 Dec): a drawing whose bones cannot sit cleanly (a limb at the camera, a folded body) is never bent,
+  only shown as a key pose. The text below is the older route, now replaced.
 - **Owner's change (16 Dec 2026, after the yes on step 1):** the parts no drawing shows whole (chest from 3 angles,
   hips, jacket hem, shoulder, upper arm, forearm, thigh, shin) are drawn by me in code, with colours, shading, folds,
   outline weight and the trouser plaid sampled from his drawings. Head, faces, hair, hands and feet are still lifted
