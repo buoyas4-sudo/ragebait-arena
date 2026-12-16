@@ -574,12 +574,13 @@
   // His big curly hair: one back mass (spring 1), curls at the nape (spring 2), and puffs on top (spring 0).
   const HAIR_BACK = [[-44, -12], [-40, -36], [-20, -52], [6, -56], [26, -48], [34, -30], [24, -14], [-2, -4], [-26, 12], [-42, 8]];
   const HAIR_TOP = [[-30, -26, 13, 0.45], [-15, -38, 15, 0.7], [4, -42, 15, 0.85], [20, -32, 13, 1], [27, -18, 9, 1]];
+  const hairIn = (u, v, hk) => { const r = Math.hypot(u, v); if (r <= 21 || hk == null) return [u, v]; const q = (21 + (r - 21) * hk) / r; return [u * q, v * q]; };
   function paintHairBack(x, D, J, st) {
-    const a = J.a.head, b = inHead(J.hair[1], a), c = inHead(J.hair[2], a), k = D.headR / 21;
+    const a = J.a.head, b = inHead(J.hair[1], a), c = inHead(J.hair[2], a), k = D.headR / 21, hk = D.hairK;
     x.save(); x.translate(J.headC.x, J.headC.y); x.rotate(a);
-    blobPath(x, HAIR_BACK.map(([u, v]) => [u * k + b.x, v * k + b.y]));
+    blobPath(x, HAIR_BACK.map(([u, v]) => { const [p, q] = hairIn(u, v, hk); return [p * k + b.x, q * k + b.y]; }));
     fillStroke(x, st.hair, st);
-    for (const [u, v, r] of [[-30, 10, 9], [-38, -2, 8]]) { x.beginPath(); x.arc(u * k + c.x, v * k + c.y, r * k, 0, 2 * PI); fillStroke(x, st.hair, st); } // curls at the nape
+    for (const [u, v, r] of [[-30, 10, 9], [-38, -2, 8]]) { const [p, q] = hairIn(u, v, hk); x.beginPath(); x.arc(p * k + c.x, q * k + c.y, r * k, 0, 2 * PI); fillStroke(x, st.hair, st); } // curls at the nape
     x.restore();
   }
   function paintHead(x, D, J, st) {
@@ -606,23 +607,25 @@
   function paintHairFront(x, D, J, st) {
     const a = J.a.head, t = inHead(J.hair[0], a), k = D.headR / 21;
     x.save(); x.translate(J.headC.x, J.headC.y); x.rotate(a);
-    for (const [u, v, r, m] of HAIR_TOP) { x.beginPath(); x.arc(u * k + t.x * m, v * k + t.y * m, r * k, 0, 2 * PI); fillStroke(x, st.hairTop, st); }
+    for (const [u, v, r, m] of HAIR_TOP) { const [p, q] = hairIn(u, v, D.hairK); x.beginPath(); x.arc(p * k + t.x * m, q * k + t.y * m, r * k * (D.hairK ? 0.5 + 0.5 * D.hairK : 1), 0, 2 * PI); fillStroke(x, st.hairTop, st); }
     x.restore();
   }
   function paint(x, R, J, opt) {
-    const st = (opt && opt.style) || GREY, D = R.dims, P = J.P, list = [];
+    const st = (opt && opt.style) || (R.style && R.style.ready ? R.style : GREY), D = R.dims, P = J.P, list = [];
+    const F = st.fn || {}, leg = F.leg || paintLeg, upper = F.upperArm || paintUpperArm, fore = F.forearm || paintForearm;
+    const hand = F.hand || paintHand, chest = F.chest || paintChest, hem = F.hem || paintHem, hips = F.hips || paintHips;
     const add = (z, fn) => list.push([z, fn]);
-    add(P[I.zK] >= 0.5 ? 6.5 : -20, () => paintLeg(x, D, J, 'L', true, st));
-    add(-15, () => paintUpperArm(x, D, J, 'L', true, st));
-    add(P[I.zL] >= 0.5 ? 3 : -14, () => { paintForearm(x, D, J, 'L', true, st); paintHand(x, D, J, 'L', true, st); });
-    add(-10, () => paintHips(x, D, J, st));
-    add(-5, () => paintLeg(x, D, J, 'R', false, st));
-    add(0, () => paintChest(x, D, J, st));
-    add(2, () => paintHem(x, D, J, st));
-    add(4, () => paintHairBack(x, D, J, st));
-    add(5, () => paintHead(x, D, J, st));
-    add(5.5, () => paintHairFront(x, D, J, st));
-    add(P[I.zR] >= 0.5 ? 7 : -12, () => { paintUpperArm(x, D, J, 'R', false, st); paintForearm(x, D, J, 'R', false, st); paintHand(x, D, J, 'R', false, st); });
+    add(P[I.zK] >= 0.5 ? 6.5 : -20, () => leg(x, D, J, 'L', true, st));
+    add(-15, () => upper(x, D, J, 'L', true, st));
+    add(P[I.zL] >= 0.5 ? 3 : -14, () => { fore(x, D, J, 'L', true, st); hand(x, D, J, 'L', true, st); });
+    add(-10, () => hips(x, D, J, st));
+    add(-5, () => leg(x, D, J, 'R', false, st));
+    add(0, () => chest(x, D, J, st));
+    add(2, () => hem(x, D, J, st));
+    if (F.head) add(5, () => F.head(x, D, J, st));
+    else { add(4, () => paintHairBack(x, D, J, st)); add(5, () => paintHead(x, D, J, st)); add(5.5, () => paintHairFront(x, D, J, st)); }
+    if (F.collar) add(5.2, () => F.collar(x, D, J, st));
+    add(P[I.zR] >= 0.5 ? 7 : -12, () => { upper(x, D, J, 'R', false, st); fore(x, D, J, 'R', false, st); hand(x, D, J, 'R', false, st); });
     list.sort((p, q) => p[0] - q[0]);
     x.save();
     x.lineJoin = 'round'; x.lineCap = 'round';
@@ -729,6 +732,6 @@
 
   root.PUPPET = {
     define, has, pose, draw, paint, solvePose, fit, bones, sampleCycle, sampleKeys, timeOf, moveTimes, poseFrom, toTable,
-    mix, chestView, CH, I, NAMES, EASE, GREY, RIGS, JOINTS, DEG,
+    mix, chestView, CH, I, NAMES, EASE, GREY, RIGS, JOINTS, DEG, CHEST, inHead, blobPath, capsule,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -9,7 +9,8 @@
   helper layers on the drawings yes. Clip in ~/IPTVORE/backups/ragebait-arena/clips/.
 - **Test fighter: Hsina** (the owner's pick, 16 Dec 2026): every look-test and trial uses Hsina first.
 - Puppet step 1 done and approved by the owner (16 Dec): grey Hsina in puppetlab/ (lab only), handoff 2026-12-16-puppet-step1.
-- Head sizes (16 Dec, owner's request before any art): three versions of Hsina's head in puppetlab/proportions.html,
-  handoff 2026-12-16-puppet-head-sizes. **Waiting for the owner's pick (A, B or C).**
-- Then: puppet step 2, the art, drawn in code by Claude, fitted to the picked head (brief 2026-12-16-puppet-step2-brief).
+- Head size picked: **B** (16 Dec). Cut-out art puppet built (puppetlab/art-hsina.js): **owner said no** ("looks like a
+  cheap flash game, the old drawings are ten times better"). Handoff 2026-12-16-puppet-art-cutout.
+- **Next: the bent-drawing test** (owner's new direction): his painted drawings on the skeleton, bent by a mesh bound to
+  the bones, tested on idle, jab and launch, in three columns (drawn / cut-out / bent). Not started.
   Plan: docs/PUPPET_PLAN.md. Still open: the owner plays the idle; the combat design plan (BACKLOG "Open, first" 1).

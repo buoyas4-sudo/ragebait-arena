@@ -28,6 +28,8 @@
       skull: { cx: 195, cy: 165, rx: 80, ryT: 70, ryB: 120 },
     },
   };
+  // The owner's pick, 16 Dec 2026: B. The puppet's head is lifted at this size.
+  const PICK = 1;
   const VERSIONS = [
     { name: 'A · as drawn', head: 1, forehead: 0, hair: 1 },
     { name: 'B · a little smaller', head: 0.9, forehead: 0.3, hair: 0.75 },
@@ -131,6 +133,8 @@
     const out = canvas(W, H), o = out.getContext('2d'), [pvx, pvy] = L.pivot, k = V.head;
     o.drawImage(B, 0, 0);
     o.save(); o.translate(pvx, pvy); o.scale(k, k); o.translate(-pvx, -pvy); o.drawImage(H3, 0, 0); o.restore();
+    const head = canvas(W, H), hx = head.getContext('2d'); // the head alone (for the puppet), same place and size
+    hx.save(); hx.translate(pvx, pvy); hx.scale(k, k); hx.translate(-pvx, -pvy); hx.drawImage(H3, 0, 0); hx.restore();
 
     // numbers (sheet px): the real hair top is measured on the result
     const od = o.getImageData(0, 0, W, H).data;
@@ -142,8 +146,8 @@
       forehead: (L.brow - L.hairline - c) * k, browToNose: 44 * k,
     };
     n.skull = n.chin - n.crown; n.withHair = n.chin - top;
-    return { cv: out, n };
+    return { cv: out, head, n };
   }
 
-  root.HEADFIX = { LANDMARKS, VERSIONS, fix };
+  root.HEADFIX = { LANDMARKS, VERSIONS, PICK, fix };
 })(typeof window !== 'undefined' ? window : globalThis);

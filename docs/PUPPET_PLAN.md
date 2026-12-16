@@ -76,6 +76,12 @@ Pose tables (plain text that I edit; no editor to learn):
 Honest limit: the head will not turn freely. It stays in 3/4 view, as in almost all his drawings, plus one back-of-head picture.
 
 ## 4. The art (step 2)
+- **Owner's verdict (16 Dec 2026, after the cut-out art):** "it looks like a cheap flash game, the old drawings are ten
+  times better." Keep the skeleton, pose tables and motion; change the skin. **New direction:** his painted drawings ON
+  the puppet, not cut into parts: a mesh over each drawing, bound to the bones, the skeleton bends the whole painting
+  (lean, stretch, twist, snap, settle), switching to his next drawing with a blend at big pose changes; hair, jacket and
+  launches move with the bones. First an honest test on idle, jab and launch. Head size B (picked 16 Dec) still applies.
+  The text below is the older route, now replaced.
 - **Owner's change (16 Dec 2026, after the yes on step 1):** the parts no drawing shows whole (chest from 3 angles,
   hips, jacket hem, shoulder, upper arm, forearm, thigh, shin) are drawn by me in code, with colours, shading, folds,
   outline weight and the trouser plaid sampled from his drawings. Head, faces, hair, hands and feet are still lifted

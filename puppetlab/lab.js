@@ -1,6 +1,6 @@
 /* Puppet lab page (ours): drawn Hsina (the game's own drawing code) next to grey Hsina, both on the real fight
  * simulation. The game's files are only read.
- * Keys: Space pause · . one tick (paused) · Q quarter speed · G both as grey shapes (motion against motion) · B bones
+ * Keys: Space pause · . one tick (paused) · Q quarter speed · G both as grey shapes (motion against motion) · A art / grey puppet · B bones
  *       1-9, 0 jump to a part of the demo · S save the jab and kick strips · R record the clip · Esc back to the demo.
  * Console: LAB.trace({ sheet, i, pose, table }), LAB.fit(points), LAB.strip('jab' | 'kick'), LAB.speed(), LAB.record().
  */
@@ -9,7 +9,7 @@
   const RB = window.RB, RIG = window.RIG, ASSETS = window.ASSETS, PUPPET = window.PUPPET, DEMO = window.PUPPET_DEMO;
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), info = document.getElementById('info');
   const W = 1280, H = 720, Z = 1.75, GY = 590, TAU = Math.PI * 2;
-  const L = { mode: 'loading', paused: false, quarter: false, grey: false, bones: false, banner: null, msPose: [], trace: null, strip: null };
+  const L = { mode: 'loading', paused: false, quarter: false, grey: false, art: true, bones: false, banner: null, msPose: [], trace: null, strip: null };
   let D = null, sec1 = null, sec2 = null, J1 = null;
   const greyCv = document.createElement('canvas'); greyCv.width = 640; greyCv.height = 720;
   const greyX = greyCv.getContext('2d');
@@ -81,9 +81,9 @@
     panel(0, L.grey ? 'BEFORE, as a grey shape (motion only)' : 'BEFORE: the drawings today', x => {
       if (L.grey) greyShape(x, y => drawn(y, P1, sec1)); else drawn(x, P1, sec1);
     });
-    panel(1, 'NEW: grey Hsina, motion made for the skeleton', x => {
+    panel(1, L.art && PUPPET.ART_STYLE && PUPPET.ART_STYLE.ready ? 'NEW: puppet Hsina in art' : 'NEW: grey Hsina, motion made for the skeleton', x => {
       const t0 = performance.now();
-      const ok = PUPPET.draw(x, P1, g, sec1, { calm: false, who: 'lab' });
+      const ok = PUPPET.draw(x, P1, g, sec1, { calm: false, who: 'lab', style: L.art ? undefined : PUPPET.GREY });
       L.msPose.push(performance.now() - t0); if (L.msPose.length > 120) L.msPose.shift();
       J1 = ok ? PUPPET.pose(P1, g, sec1, {}) : null;
       if (!ok) { drawn(x, P1, sec1); return 'DRAWING (this move is not in the puppet yet)'; }
@@ -136,6 +136,7 @@
     else if (k === '.' && L.paused) simStep();
     else if (k === 'q' || k === 'Q') L.quarter = !L.quarter;
     else if (k === 'g' || k === 'G') L.grey = !L.grey;
+    else if (k === 'a' || k === 'A') L.art = !L.art;
     else if (k === 'b' || k === 'B') L.bones = !L.bones;
     else if (k === 's' || k === 'S') saveStrips();
     else if (k === 'r' || k === 'R') record();
@@ -188,6 +189,37 @@
     const t = Object.assign(PUPPET.fit('hsina', pts), extra || {});
     trace({ table: t });
     return t;
+  }
+
+  // ------------------------------------------------------------------ still: idle drawing 0 next to the puppet's guard
+  // LAB.still({ zoom, flip }) - same scale, same floor; flip: both on one spot, swapping every half second
+  function still(o) {
+    o = Object.assign({ zoom: 3.2, flip: false, grey: false, y: 670, gap: 230 }, o || {});
+    L.mode = 'still';
+    const FR = ASSETS.frames('hsina'), set = FR.idle, fr = set[0], sc = fr.scale || set.scale;
+    const J = PUPPET.solvePose('hsina', {}, 'guard'), R = PUPPET.RIGS.hsina;
+    const draw = () => {
+      if (L.mode !== 'still') return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const grd = ctx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#3a4252'); grd.addColorStop(1, '#5a5f6c');
+      ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+      const swap = o.flip && Math.floor(performance.now() / 500) % 2;
+      const one = (cx, which) => {
+        ctx.save(); ctx.translate(cx, o.y); ctx.scale(o.zoom, o.zoom);
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 1, 42, 6, 0, 0, TAU); ctx.fill();
+        if (which === 'drawn') ctx.drawImage(fr.img, fr.src.x, fr.src.y, fr.src.w, fr.src.h, -fr.ax * sc, -fr.ay * sc, fr.src.w * sc, fr.src.h * sc);
+        else PUPPET.paint(ctx, R, J, { style: o.grey ? PUPPET.GREY : undefined });
+        ctx.restore();
+      };
+      if (o.flip) one(W / 2, swap ? 'puppet' : 'drawn');
+      else { one(W / 2 - o.gap, 'drawn'); one(W / 2 + o.gap, 'puppet'); }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+      if (o.flip) ctx.fillText(swap ? 'puppet Hsina (head B)' : 'drawn Hsina (as in the game)', W / 2, 36);
+      else { ctx.fillText('drawn Hsina (as in the game)', W / 2 - o.gap, 36); ctx.fillText('puppet Hsina in art (head B)', W / 2 + o.gap, 36); }
+      ctx.textAlign = 'left';
+      if (o.flip) requestAnimationFrame(draw);
+    };
+    draw();
   }
 
   // ------------------------------------------------------------------ frame strips: every tick of a move
@@ -281,12 +313,12 @@
   // ------------------------------------------------------------------ the clip: three passes, saved outside the repo
   const until = cond => new Promise(res => { const chk = () => (cond() ? res() : requestAnimationFrame(chk)); chk(); });
   const sleep = ms => new Promise(res => setTimeout(res, ms));
-  async function record(name) {
+  async function record(name, opt) {
     if (L.rec) return 'busy';
     name = name || 'puppet-step1-hsina-grey.webm';
     const N = DEMO.SEGMENTS.length;
     const passes = [
-      { title: '1 · Full speed\nleft: BEFORE, the drawings today · right: NEW, grey Hsina\'s motion', from: 0, to: N, quarter: false, grey: false },
+      { title: '1 · Full speed\nleft: BEFORE, the drawings today · right: NEW, puppet Hsina', from: 0, to: N, quarter: false, grey: false },
       { title: '2 · Quarter speed\njab, kick, jump, getting hit', from: 4, to: 9, quarter: true, grey: false },
     ];
     L.mode = 'demo'; L.paused = false;
@@ -295,13 +327,19 @@
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 }), chunks = [];
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     L.rec = rec; rec.start(500);
+    if (opt && opt.still) { // the still pose first: side by side, then on one spot, swapping every half second
+      L.banner = '0 · Still pose\nleft: drawn Hsina (idle drawing 0) · right: puppet Hsina, same size'; L.mode = 'demo'; await sleep(1800); L.banner = null;
+      still({ zoom: 3.1 }); await sleep(3500);
+      still({ zoom: 3.1, flip: true }); await sleep(4000);
+      L.mode = 'demo';
+    }
     for (const p of passes) {
       seek(DEMO.startOf(p.from)); L.quarter = p.quarter; L.grey = p.grey;
       L.banner = p.title; await sleep(1800); L.banner = null; acc = 0;
       const end = DEMO.startOf(p.to);
       await until(() => D.tick >= end);
     }
-    L.banner = 'End of the clip\nyes or no: does the motion feel right?'; await sleep(1500);
+    L.banner = (opt && opt.end) || 'End of the clip\nyes or no: does the motion feel right?'; await sleep(1500);
     const done = new Promise(res => { rec.onstop = res; });
     rec.stop(); await done; L.rec = null; L.banner = null; L.quarter = false; L.grey = false;
     const blob = new Blob(chunks, { type: 'video/webm' });
@@ -311,7 +349,7 @@
   }
 
   // ------------------------------------------------------------------ start
-  window.LAB = { trace, fit, strip: stripOf, saveStrips, showStrip, speed, record, seek, step: simStep, render,
+  window.LAB = { trace, fit, still, strip: stripOf, saveStrips, showStrip, speed, record, seek, step: simStep, render,
     get D() { return D; }, get J() { return J1; }, L, demo: () => { L.mode = 'demo'; } };
   info.textContent = 'loading Hsina…';
   ASSETS.load(() => ASSETS.need(['hsina'], () => {

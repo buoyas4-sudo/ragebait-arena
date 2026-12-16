@@ -10,7 +10,8 @@
   root.PUPPET.define('hsina', {
     // ---------------------------------------------------------------- body (measured on idle drawing 0)
     dims: {
-      hip: 14, chest: 44, neck: 6, headC: 17, headR: 21,   // pelvis -> waist -> neck base -> head pivot -> head centre
+      hip: 14, chest: 44, neck: 6, headC: 13.7, headR: 18.5, // pelvis -> waist -> neck base -> head pivot -> head centre
+      hairK: 0.75,                                          // head B (owner's pick, 16 Dec): head x0.9, forehead -30 %, hair 75 %
       shoW: 29, shoDrop: 7, shoFwd: -3, hipW: 15, mid: 30,  // shoulder and hip spread at the 3/4 view; mid = turning point
       upper: 30, fore: 27, thigh: 27, shin: 27, ankle: 13, heel: 7, toe: 17,
       upperR0: 10.5, upperR1: 9, foreR0: 9, foreR1: 7.5,    // puffer sleeves
