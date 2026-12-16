@@ -1,19 +1,30 @@
-/* Puppet lab (ours): the sheet player for the pose-guide pilot. Reads finished sheets from
- * ~/IPTVORE/backups/ragebait-arena/frames-hsina/ (served by puppetlab/serve.py as /backups/frames-hsina/):
- *   hsina-idle-1.png, hsina-idle-2.png  (idle frames 1-6 and 7-12)      hsina-jab.png  (jab frames 1-6)
- * (or the guide sheets guide-*.png as a stand-in), cuts each sheet into its 6 figures (white background removed from
- * the edges inwards, like the game's own slicer), and draws Hsina with them on the fight's own ticks:
- *   idle: frame = floor((ticks in idle mod 72) / 6), one frame every 6 ticks, a 72-tick (1.2 s) loop
- *   jab (hs_p1): atk.t 0-2 frame 1, 3 frame 2, 4 frame 3, 5-8 frame 4 (hits on 5-7), 9-11 frame 5, 12-14 frame 6
- * Each set is sized so its figures are as tall as the guide's (guide-hsina.json), feet on the floor, x at the feet.
+/* Puppet lab (ours): the sheet player. Reads Hsina's new painted sheets from
+ * ~/IPTVORE/backups/ragebait-arena/frames-hsina/ (served by puppetlab/serve.py as /backups/frames-hsina/), each one
+ * row of 6 figures, white or see-through background: hsina-idle-1/-2 (idle 1-12), hsina-walk, hsina-run, hsina-dash,
+ * hsina-turn, hsina-jab, hsina-warmup (loaded, not played yet); or the old guide sheets (guide-*.png) as a stand-in.
+ * It cuts each sheet into its 6 figures and draws Hsina with them on the fight's own ticks (one tick = 1/60 s):
+ *   idle   state idle: frame = (ticks in idle mod 72) / 6 (one frame every 6 ticks, a 1.2 s loop)
+ *   walk   state run, speed under 4.6: frame = the game's own stride counter (js/rig.js, 1 frame per 28 px walked)
+ *   run    state run, faster: the same stride counter (as the game picks its run drawings today)
+ *   dash   double-tap (9 ticks): frames 1-3 (3 ticks each); held on: the run; let go: frames 4-6 (slide stop, 4 ticks each)
+ *   turn   turnT 7..1 (7 ticks): frames 1-6 in order, drawn facing the old way (the sheet turns from right to left)
+ *   jab    hs_p1 atk.t: 0-2 f1, 3 f2, 4 f3, 5-8 f4 (hits 5-7), 9-11 f5, 12-14 f6
+ * Painted sheets are all sized by one scale: the idle as tall as today's idle drawing (the sheets come from one
+ * picture, so walk, run, dash and turn keep their size against the idle). Each figure stands on its own lowest
+ * point, except the run (the sheet's ground line, for the feet in the air).
  * Other states: draw() returns false and the caller draws today's drawing. Used by lab.js and frames-plug.js.
  */
 (function (root) {
   'use strict';
   const DIR = '/backups/frames-hsina/';
-  const SETS = {
-    idle: { files: ['idle-1', 'idle-2'], n: 12 },
-    jab: { files: ['jab'], n: 6 },
+  const SETS = { // anchor: where a frame's x sits on the fighter (feet: the middle of the feet; body: the mass centre)
+    idle: { files: ['idle-1', 'idle-2'], n: 12, anchor: 'feet' },
+    walk: { files: ['walk'], n: 6, anchor: 'body' },
+    run: { files: ['run'], n: 6, anchor: 'body', air: true }, // air: feet may all leave the floor (the sheet's ground line)
+    dash: { files: ['dash'], n: 6, anchor: 'body' },
+    turn: { files: ['turn'], n: 6, anchor: 'body' },
+    jab: { files: ['jab'], n: 6, anchor: 'feet' },
+    warmup: { files: ['warmup'], n: 6, anchor: 'feet' },
   };
   const S = { on: true, source: null, sets: {}, status: 'not loaded', files: [] };
 
@@ -75,9 +86,11 @@
           if (dd[o + 3] > 60) { if (yy < top) top = yy; if (yy > bottom) bottom = yy; }
         }
         fx.putImageData(fd, 0, 0);
-        let sum = 0, cnt = 0; // x anchor: the middle of the feet (the lowest fifth of the figure), so the body does not slide
-        for (let yy = Math.round(bottom - (bottom - top) * 0.2); yy <= bottom; yy++) for (let xx = 0; xx < sw; xx++) if (dd[(yy * sw + xx) * 4 + 3] > 60) { sum += xx; cnt++; }
-        return { img: fc, ax: cnt ? sum / cnt : sw / 2, ay: bottom, h: bottom - top };
+        let sum = 0, cnt = 0, mx = 0, mn = 0; // x anchors: the middle of the feet (lowest fifth), and the mass centre
+        for (let yy = top; yy <= bottom; yy += 2) for (let xx = 0; xx < sw; xx += 2) if (dd[(yy * sw + xx) * 4 + 3] > 60) {
+          mx += xx; mn++; if (yy >= bottom - (bottom - top) * 0.2) { sum += xx; cnt++; }
+        }
+        return { img: fc, feetX: cnt ? sum / cnt : sw / 2, bodyX: mn ? mx / mn : sw / 2, ax: cnt ? sum / cnt : sw / 2, ay: bottom, h: bottom - top, sy, foot: sy + bottom };
       }),
     };
   }
@@ -102,14 +115,24 @@
         if (!img) { bad = 'missing ' + pre + f + '.png'; break; }
         const r = slice(img, 6);
         if (r.error) { bad = pre + f + '.png: ' + r.error; break; }
+        // feet: each figure stands on its own lowest point (a foot is always down in idle, walk, dash and turn); the run
+        // uses the sheet's ground line instead, so a figure with both feet in the air stays in the air
+        const ground = Math.max(...r.frames.map(fr => fr.foot));
+        r.frames.forEach(fr => { fr.ay = SETS[kind].air ? ground - fr.sy : fr.foot - fr.sy; fr.ax = SETS[kind].anchor === 'body' ? fr.bodyX : fr.feetX; });
         frames.push(...r.frames);
       }
       if (bad) { notes.push(kind + ': ' + bad); continue; }
-      // size: each painted figure as tall as the guide's figure in the same cell (the median of the set)
+      // guide sheets: each figure as tall as the guide's figure in the same cell (the median of the set)
       const want = meta && meta.sets[kind] ? meta.sets[kind].frames.map(fr => fr.worldH) : frames.map(() => 194);
       const k = frames.map((fr, i) => want[i] / Math.max(1, fr.h)).sort((a, b) => a - b);
       sets[kind] = { frames, scale: k[k.length >> 1] };
-      notes.push(kind + ': ' + frames.length + ' frames');
+      notes.push(kind + ': ' + frames.length);
+    }
+    if (source !== 'guide' && sets.idle) { // painted: one scale for every set, the idle as tall as today's idle drawing
+      const FR = root.ASSETS && root.ASSETS.frames('hsina'), d = FR && FR.idle[0], today = d ? d.h * (d.scale || FR.idle.scale) : 190;
+      const hs = sets.idle.frames.map(fr => fr.h).sort((a, b) => a - b), one = today / hs[hs.length >> 1];
+      for (const kind in sets) sets[kind].scale = one;
+      S.today = today; S.scale = one;
     }
     S.sets = sets; S.source = source;
     S.status = (source === 'guide' ? 'GUIDE sheets as stand-in · ' : 'painted sheets · ') + notes.join(' · ');
@@ -118,19 +141,33 @@
 
   // ------------------------------------------------------------------ which frame now
   const JAB = [0, 0, 0, 1, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5];
-  function pick(f, g) {
+  const MEM = new WeakMap(); // per fighter, drawing only: when a dash was let go (for the slide stop)
+  function pick(f, g, s) {
     if (f.char !== 'hsina' || !g) return null;
     if ((g.phase === 'victory' && f.idx === g.winner) || (g.phase === 'finalKO' && f.idx === g.loser)) return null;
-    if (f.state === 'idle' && !(f.turnT > 0) && S.sets.idle) { const i = Math.floor(((f.stateT || 0) % 72) / 6); return { kind: 'idle', i }; }
-    if (f.state === 'attack' && f.atk && f.atk.move.id === 'hs_p1' && S.sets.jab) return { kind: 'jab', i: JAB[Math.min(JAB.length - 1, f.atk.t)] };
+    const has = k => S.sets[k], clock = (g.matchT || 0) + (g.phaseT || 0);
+    let m = MEM.get(f); if (!m) MEM.set(f, (m = { dash: 0, dir: 0, stopAt: null }));
+    if ((m.dash > 0 || m.dir) && !f.dash && !f.dashDir && f.grounded) m.stopAt = clock; // the dash (or the run it became) was let go: slide to a stop
+    m.dash = f.dash || 0; m.dir = f.dashDir || 0;
+    const ground = f.state === 'idle' || f.state === 'run';
+    if (f.turnT > 0 && ground && has('turn')) return { kind: 'turn', i: Math.min(5, Math.floor((7 - f.turnT) * 6 / 7)), back: true };
+    if (f.dash > 0 && f.grounded && has('dash')) return { kind: 'dash', i: Math.min(2, Math.floor((9 - f.dash) / 3)) };
+    if (m.stopAt != null && ground && clock - m.stopAt < 12 && has('dash')) return { kind: 'dash', i: 3 + Math.floor((clock - m.stopAt) / 4) };
+    if (!ground || clock - (m.stopAt || -99) >= 12) m.stopAt = null;
+    if (f.state === 'idle' && has('idle')) return { kind: 'idle', i: Math.floor(((f.stateT || 0) % 72) / 6) };
+    if (f.state === 'run' && s) {
+      const k = Math.abs(f.vx) < 4.6 ? 'walk' : 'run';
+      if (has(k)) return { kind: k, i: Math.floor(s.stride || 0) % 6 };
+    }
+    if (f.state === 'attack' && f.atk && f.atk.move.id === 'hs_p1' && has('jab')) return { kind: 'jab', i: JAB[Math.min(JAB.length - 1, f.atk.t)] };
     return null;
   }
-  function draw(ctx, f, g, opt) {
+  function draw(ctx, f, g, opt, s) {
     if (!S.on) return false;
-    const p = pick(f, g);
+    const p = pick(f, g, s);
     if (!p) return false;
     const set = S.sets[p.kind], fr = set.frames[p.i], sc = set.scale;
-    ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.facing || 1, 1);
+    ctx.save(); ctx.translate(f.x, f.y); ctx.scale((f.facing || 1) * (p.back ? -1 : 1), 1);
     const old = ctx.filter; if (opt && opt.filter) ctx.filter = opt.filter;
     ctx.drawImage(fr.img, -fr.ax * sc, -fr.ay * sc, fr.img.width * sc, fr.img.height * sc);
     if (opt && opt.filter) ctx.filter = old;

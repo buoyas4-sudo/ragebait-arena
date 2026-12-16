@@ -19,16 +19,18 @@ button.main{background:#2f5d3a;border-color:#4b8a5a}
 </head><body>
 <div class="bar">
   <div class="grp"><span>Play</span><button id="b-pause" type="button">Pause</button><button id="b-tick" type="button">One tick</button><button id="b-speed" type="button">Speed: game</button></div>
-  <div class="grp"><span>Show</span><button type="button" data-seg="0">Idle</button><button type="button" data-seg="1">Walk</button><button type="button" data-seg="2">Run</button><button type="button" data-seg="4">Jab</button><button type="button" data-seg="5">Kick</button><button type="button" data-seg="6">Jump</button><button type="button" data-seg="7">Hit</button><button type="button" data-seg="8">Launched</button></div>
-  <div class="grp"><span>New frames</span><button id="b-load" class="main" type="button">Load painted sheets</button><button id="b-guide" type="button">Try with the guide sheets</button><button id="b-match" type="button">Open a real match</button></div>
-  <div class="grp"><span>Make</span><button id="b-export" type="button">Save the guide sheets</button><button id="b-record" type="button">Record a clip</button></div>
+  <div class="grp"><span>Show</span><button type="button" data-seg="0">Idle</button><button type="button" data-seg="1">Walk</button><button type="button" data-seg="2">Run</button><button type="button" data-seg="4">Jab</button><button type="button" data-seg="5">Kick</button><button type="button" data-seg="6">Jump</button><button type="button" data-seg="7">Hit</button><button type="button" data-seg="8">Launched</button><button type="button" data-seg="10">Dash</button><button type="button" data-seg="11">Turn</button></div>
+  <div class="grp"><span>New frames</span><button id="b-load" class="main" type="button">Load painted sheets</button><button id="b-match" type="button">Open a real match</button></div>
+  <div class="grp"><span>Make</span><button id="b-record" type="button">Record a clip</button></div>
   <div class="grp"><span>View</span><button id="b-boxes" type="button">Boxes: off</button><button id="b-greyshape" type="button">Today as grey shape: off</button></div>
 </div>
 <canvas id="cv" width="1280" height="720"></canvas>
 <div id="status">loading…</div>
 <div id="info"></div>
-<div class="help">Painted sheets go in <code>~/IPTVORE/backups/ragebait-arena/frames-hsina/</code> as <code>hsina-idle-1.png</code>,
-<code>hsina-idle-2.png</code> and <code>hsina-jab.png</code>, then press <b>Load painted sheets</b>. The guide sheets and the prompt are in the same folder.</div>
+<div class="help">Columns: today's drawing · the new frames · the new frames close up (x2). New sheets go in
+<code>~/IPTVORE/backups/ragebait-arena/frames-hsina/</code>: <code>hsina-idle-1.png</code>, <code>hsina-idle-2.png</code>,
+<code>hsina-walk.png</code>, <code>hsina-run.png</code>, <code>hsina-dash.png</code>, <code>hsina-turn.png</code> (and
+<code>hsina-jab.png</code>), then press <b>Load painted sheets</b>. Moves without a new sheet show today's drawing.</div>
 <script src="assets/config.js"></script>
 <script src="assets/frames-meta.js"></script>
 <script src="assets/art-hash.js"></script>

@@ -13,7 +13,8 @@
   cheap flash game, the old drawings are ten times better"). Handoff 2026-12-16-puppet-art-cutout.
 - Bent-drawing test done (16 Dec): **owner said no** to the puppet as the look (cut-out and bent: "a 2011 browser
   game") and to hair physics. Grey Hsina is now the **pose guide**; final frames are painted sprites.
-- **Pose-guide pilot ready** (16 Dec, lab only, handoff 2026-12-16-pose-guide-pilot): guide sheets (idle 12, jab 6) and
-  the prompts in ~/IPTVORE/backups/ragebait-arena/frames-hsina/; the lab plays dropped sheets next to today and in a
-  real match. **Waits for the 3 painted sheets** (owner or friend, with an image tool). Restart puppetlab/serve.py once.
-  Still open: the combat design plan (BACKLOG "Open, first" 1).
+- Pose-guide pilot built (16 Dec); the guide was then dropped: the owner made Hsina's new frames from one Gemini
+  picture (idle 12, walk, run, dash, turn, warmup) in ~/IPTVORE/backups/ragebait-arena/frames-hsina/.
+- **New frames in the lab** (16 Dec, handoff 2026-12-16-new-frames-lab): they play next to today and in a real match.
+  Size right, sharp at game size; the idle stomps and flickers, the walk flips view, the run hitches. **Waits for the
+  owner's verdict** on the clip clips/frames-hsina-new.webm. Still open: the combat design plan (BACKLOG "Open, first" 1).

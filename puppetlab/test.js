@@ -40,6 +40,7 @@ const boxHit = (c, r, b) => { const nx = Math.max(b.x, Math.min(c.x, b.x + b.w))
 for (let i = 0; i < DEMO.LOOP * 2; i++) {
   const x0 = f.x;
   D.step(); RIG.updateSecondary(sec, f);
+  if (D.seg().i >= 10) { prev = null; continue; } // dash and turn: demo parts for the sheet player; grey Hsina has no dash clip
   const J = P.pose(f, D.g, sec, {});
   const again = P.pose(f, D.g, sec, {});
   ok(J === again, 'the same tick gives the same pose');

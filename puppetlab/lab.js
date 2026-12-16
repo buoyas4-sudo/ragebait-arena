@@ -36,12 +36,12 @@
     return { x: P1.x, y: gy + Math.min(0, P1.y - gy) * 0.55 };
   }
   function drawn(x, f, sec) { RIG.setRim(null, 1); RIG.drawFighter(x, f, D.g, sec, ASSETS, { calm: false }); }
-  function panel(ix, label, body) {
-    const x0 = ix * CW, cam = camOf();
+  function panel(ix, label, body, zoom, lift) { // zoom: px per world px (Z); lift: world px the camera looks above the feet
+    const x0 = ix * CW, cam = camOf(), Zp = zoom || Z, GYp = GY + (lift || 0) * Zp;
     ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, CW, H); ctx.clip();
     const grd = ctx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#2b3442'); grd.addColorStop(1, '#4b4f5c');
     ctx.fillStyle = grd; ctx.fillRect(x0, 0, CW, H);
-    ctx.save(); ctx.translate(x0 + CW / 2, GY); ctx.scale(Z, Z); ctx.translate(-cam.x, -cam.y);
+    ctx.save(); ctx.translate(x0 + CW / 2, GYp); ctx.scale(Zp, Zp); ctx.translate(-cam.x, -cam.y);
     floor(ctx, cam.x, 0);
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(D.P1.x, 2, 40, 7, 0, 0, TAU); ctx.fill();
     if (D.seg().seg.foe) { ctx.save(); ctx.globalAlpha = 0.45; drawn(ctx, D.P2, sec2); ctx.restore(); }
@@ -83,20 +83,16 @@
     panel(0, L.grey ? 'DRAWN today, as a grey shape' : 'DRAWN: the game today', x => {
       if (L.grey) greyShape(x, y => drawn(y, P1, sec1)); else drawn(x, P1, sec1);
     });
-    panel(1, 'GUIDE: grey Hsina (the motion)', x => {
-      const t0 = performance.now();
-      const ok = PUPPET.draw(x, P1, g, sec1, { calm: false, who: 'lab', style: PUPPET.GREY });
-      L.msPose.push(performance.now() - t0); if (L.msPose.length > 120) L.msPose.shift();
-      J1 = ok ? PUPPET.pose(P1, g, sec1, {}) : null;
-      if (!ok) { drawn(x, P1, sec1); return 'GUIDE: not made for this move (drawing shown)'; }
-      return null;
-    });
     let nf = null;
-    panel(2, 'NEW FRAMES', x => {
-      if (SHEETS.draw(x, P1, g, {})) { nf = SHEETS.last; return 'NEW FRAMES: ' + nf.kind + ' frame ' + (nf.i + 1) + (SHEETS.source === 'guide' ? ' (guide stand-in)' : ''); }
-      drawn(x, P1, sec1);
-      return Object.keys(SHEETS.sets).length ? 'NEW FRAMES: none for this move (today shown)' : 'NEW FRAMES: no sheet loaded (today shown)';
+    const note = what => (Object.keys(SHEETS.sets).length ? what + ': no new frame for this (today shown)' : what + ': no sheet loaded (today shown)');
+    panel(1, 'NEW FRAMES', x => {
+      if (SHEETS.draw(x, P1, g, {}, sec1)) { nf = SHEETS.last; return 'NEW: ' + nf.kind + ' ' + (nf.i + 1) + (SHEETS.source === 'guide' ? ' (guide stand-in)' : ''); }
+      drawn(x, P1, sec1); return note('NEW');
     });
+    panel(2, 'NEW FRAMES, close-up (x2)', x => {
+      if (SHEETS.draw(x, P1, g, {}, sec1)) return 'NEW, close-up x2: ' + SHEETS.last.kind + ' ' + (SHEETS.last.i + 1);
+      drawn(x, P1, sec1); return note('CLOSE-UP');
+    }, Z * 2, 95);
     ctx.fillStyle = '#000'; for (let i = 1; i < NC; i++) ctx.fillRect(i * CW - 2, 0, 4, H);
     const { seg, t } = D.seg();
     ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, H - 40, W, 40);
@@ -146,13 +142,16 @@
     set('b-load', async () => { say('loading the painted sheets…'); say(await SHEETS.load('painted')); });
     set('b-guide', async () => { say('loading the guide sheets…'); say(await SHEETS.load('guide')); });
     set('b-export', async () => { say('saving the guide sheets…'); const r = await GUIDE.exportAll(); say('saved: ' + r.join(', ')); });
-    set('b-record', async () => { say('recording (about 20 s)…'); const r = await record('frames-pilot.webm', { passes: PILOT_PASSES, end: 'End of the clip' }); say('clip saved: ' + (r.ok ? 'clips/' + r.name : 'FAILED')); });
+    set('b-record', async () => { say('recording (about 40 s)…'); const r = await record('frames-hsina-new.webm', { passes: PILOT_PASSES, end: 'End of the clip' }); say('clip saved: ' + (r.ok ? 'clips/' + r.name : 'FAILED')); });
     set('b-match', () => { location.href = 'play.html?frames' + (SHEETS.source === 'guide' ? '&guide' : ''); });
   }
-  const PILOT_PASSES = [
-    { title: 'IDLE · game speed\ndrawn today · grey guide · new frames', from: 0, to: 1, quarter: false, grey: false },
-    { title: 'JAB · game speed', from: 4, to: 5, quarter: false, grey: false },
-    { title: 'JAB · quarter speed', from: 4, to: 5, quarter: true, grey: false },
+  const PILOT_PASSES = [ // the clip: every new sheet at game speed, then idle and run at quarter speed
+    { title: 'IDLE · game speed\ndrawn today · new frames · new frames close-up', from: 0, to: 1, quarter: false, grey: false },
+    { title: 'WALK, RUN, STOP · game speed', from: 1, to: 4, quarter: false, grey: false },
+    { title: 'DASH · game speed', from: 10, to: 11, quarter: false, grey: false },
+    { title: 'TURN · game speed', from: 11, to: 12, quarter: false, grey: false },
+    { title: 'IDLE · quarter speed', from: 0, to: 1, quarter: true, grey: false },
+    { title: 'RUN · quarter speed', from: 2, to: 3, quarter: true, grey: false },
   ];
 
   // ------------------------------------------------------------------ trace view: the skeleton over a drawing

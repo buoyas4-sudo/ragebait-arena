@@ -11,9 +11,11 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
              and bent, "a 2011 browser game") and to hair physics. Handoff 2026-12-16-puppet-bent-drawing.
        - [x] Pose-guide pilot (16 Dec): grey Hsina exports guide sheets (idle 12, jab 6), prompts written, the lab plays
              painted sheets (next to today and in a real match). Handoff 2026-12-16-pose-guide-pilot.
-       - [ ] Paint the 3 pilot sheets (hsina-prompts.md), drop them in frames-hsina/, watch, play; owner's verdict.
-       - [ ] If yes: guide sheets for every Hsina move (~50 sheets, ~300 frames), a flicker check in the lab (flip
-             between frames), and how the game loads more sheets (his js/assets.js and rig.js: a plan he accepts).
+       - [x] The owner's new frames (16 Dec, from one Gemini picture: idle 12, walk, run, dash, turn, warmup) play in the
+             lab and in a real match. Handoff 2026-12-16-new-frames-lab.
+       - [ ] Owner's verdict on the clip. Known faults: idle hop on frames 3 and 9 and face/curl flicker; walk flips
+             between 3/4 and side view; run frames 1-2 and 5-6 near-identical, frame 4 turns away. Warmup not played.
+       - [ ] If kept: how the game loads these sheets (his js/assets.js and js/rig.js), in a plan he accepts.
        - [-] (dropped) Step 2 as first briefed: body parts drawn in code by Claude, head/hair/hands/feet lifted from his art; no outside
              picture generators. Fallback: ChatGPT or the friend with the stencil. Handoff 2026-12-16-puppet-step2-brief.
        - Owner's rules: motion designed fresh (not copied from the drawings); hair is never a hitbox; big hits and jumps

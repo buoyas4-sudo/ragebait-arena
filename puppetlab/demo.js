@@ -14,6 +14,11 @@
     { name: 'GETTING HIT: a jab', len: 66, at: 0, damage: 0, foe: { dx: 70, press: { 10: { lp: 1 } } } },
     { name: 'GETTING HIT: launched (heavy at 40 %)', len: 120, at: 0, damage: 40, foe: { dx: 55, press: { 10: { heavy: 1 } } } },
     { name: 'IDLE', len: 60 },
+    // double-tap right: a dash; held a little (it turns into a run), then let go (a slide stop)
+    { name: 'DASH (double tap, hold, let go)', len: 100, at: -250, press: Object.assign({ 4: { r: 1, rP: 1 }, 10: { r: 1, rP: 1 } },
+      Object.fromEntries(Array.from({ length: 22 }, (_, i) => [11 + i, { r: 1 }]))) },
+    // a tap the other way turns him round where he stands; then back again
+    { name: 'TURN (tap left, then tap right)', len: 110, at: 0, press: { 10: { l: 1, lP: 1 }, 60: { r: 1, rP: 1 } } },
   ];
   const LOOP = SEGMENTS.reduce((s, x) => s + x.len, 0);
   const startOf = i => SEGMENTS.slice(0, i).reduce((s, x) => s + x.len, 0);

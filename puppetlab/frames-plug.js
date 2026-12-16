@@ -1,5 +1,5 @@
 /* Puppet lab (ours): runs inside the friend's game window (puppetlab/play.html?frames puts it there) and draws Hsina's
- * idle and jab with the painted sheets from ~/IPTVORE/backups/ragebait-arena/frames-hsina/ (sheets.js); every other
+ * idle, walk, run, dash, turn (and jab) with the painted sheets from ~/IPTVORE/backups/ragebait-arena/frames-hsina/ (sheets.js); every other
  * state, and every other fighter, is drawn by the game as today. It wraps RIG.drawFighter and RIG.setRim from outside:
  * no file of his is changed, and the fight is never touched (drawing only, so online play is the same).
  */
@@ -13,7 +13,7 @@
   RIG.drawFighter = function (ctx, f, g, s, assets, extra) {
     if (f.char === 'hsina') { // the same sun edge light and soft shadow the sprites get (js/rig.js setRim)
       const filter = rim ? `drop-shadow(${rim.dx * px}px ${rim.dy * px}px 0 ${rim.col}) drop-shadow(${rim.sx * px}px ${rim.sy * px}px ${rim.sb * px}px ${rim.shadow})` : null;
-      if (SH.draw(ctx, f, g, { filter })) return;
+      if (SH.draw(ctx, f, g, { filter }, s)) return;
     }
     return drawFighter.apply(this, arguments);
   };
