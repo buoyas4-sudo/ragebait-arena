@@ -15,7 +15,12 @@ Fixed limits (owner, 15 Dec 2026): no move to Unity or Unreal; the fight stays a
              lab and in a real match. Handoff 2026-12-16-new-frames-lab.
        - [x] Verdict (16 Dec): keep dash and turn; idle loop rejected. Idle = ONE standing drawing + js/rig.js breathing,
              warm-up fidget switch, grid pictures readable (handoff 2026-12-16-stand-and-grids, docs/FRAMES_MAP.md).
-       - [ ] Grid pictures: sprint 12, walk 12, jumps, attacks, hurt, specials, guard, grab -> frames-map.js, check, play.
+       - [x] All 51 sheets wired in the lab (16 Dec): every state and move, lab page with a button per move, a full
+             match played and recorded. Handoff 2026-12-16-hsina-all-sheets. **Waits for the owner's verdict.**
+       - [ ] From the guide's match (16 Dec): Rage Dash glides (4 frames over 46 ticks while he slides 14 px a tick);
+             the jab has 2 poses; Air Spam is painted standing; a launch whose hitstun ends in the air pops from tumble
+             to an upright fall; getup plays while he can already act; the game shrinks its own sprites in advance
+             (frameMip) and the lab plug does not: check sharpness and speed on a big screen and a slow computer.
        - [ ] Warm-up fidget: a 6-tick fade in and out, as the game's own fidgets (once the new warm-up sheets are in).
        - [ ] Guard and grab rows need the combat design plan first (no game state yet).
        - [ ] If kept: how the game loads these frames (his js/assets.js and js/rig.js), in a plan he accepts.

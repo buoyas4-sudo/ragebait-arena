@@ -1,35 +1,43 @@
-# Hsina's new frames: which game state each row feeds (16 Dec 2026)
+# Hsina's painted frames: which game state each sheet feeds (16 Dec 2026)
 
-The owner's new frames arrive as grid pictures: 7 rows of 6 figures. A 12-frame cycle takes two rows.
-The lab plays them (puppetlab/, never shipped); which file or row feeds which set is one table:
-`puppetlab/frames-map.js` (e.g. `walk: { src: ['grid-02:1', 'grid-02:2'] }` = rows 1-2 of `hsina-grid-02.jpg`).
-The game's fighter states (js/core.js, read only): idle, run, air, land, attack, hitstun, held, dodge, respawn;
-plus turnT (turning), dash (double tap), wall (clinging), djumpT (double jump) and the victory and KO phases.
-One tick = 1/60 s.
+51 sheets in `~/IPTVORE/backups/ragebait-arena/frames-hsina/` (list: `hsina-sheets.md` there), wired in the lab only
+(puppetlab/, never shipped). One table holds it all: `puppetlab/frames-map.js`; `puppetlab/sheets.js` picks the frame.
+Check: `node puppetlab/frames-test.js`. One tick = 1/60 s. Game files only read.
 
-## Already in the lab
-| Set | Rows | Feeds | Timing |
-|---|---|---|---|
-| stand | idle sheet frame 1 | `idle` | ONE drawing; breathing, settle and fades by js/rig.js (1.3 s a breath) |
-| warm-up | 1 row of 6 | `idle` fidget | one every 4-8 s, 8 ticks a frame (0.8 s); lab switch, off by default |
-| dash | 1 row | `dash` > 0 (9 ticks), then the slide stop when let go | burst 1-3 (3 ticks each), stop 4-6 (4 ticks each) |
-| turn | 1 row | `turnT` 7..1 (idle or run) | 7 ticks for 6 frames, drawn facing the old way |
+## Timing rule for moves
+Each move's frames follow its own ticks in js/roster.js: wind-up frames spread over the ticks before the first hit tick,
+hit frames over the hit ticks, recovery frames after (`beats: [wind-up, hit, recovery]`). The test proves the first hit
+frame shows on the first hit tick for every move.
 
-## Coming, and what each will feed
-| Set | Rows | Feeds | Timing |
-|---|---|---|---|
-| sprint | 2 rows (12) | `run`, speed 4.6 and up; the run after a dash | own step counter: 14 px a frame (same 2 steps as today's 6), set `step` |
-| walk | 2 rows (12) | `run`, speed under 4.6 | own step counter, 14 px a frame |
-| jumps | 1-2 rows | `air`: takeoff (first ticks off the ground), rising (vy < -4), apex (-4 to 2.5), falling (2.5 and up), fast fall (down held); `land`: the landing squat; `djumpT` > 0: the double jump flip; `wall`: grab, cling, slide, hop, kick-off | by vertical speed, as the game picks its jump drawings today |
-| attacks | 1 row per move | `attack`, by move id: 15 normals (hs_p1 Ping Jab ... hs_dsig Trip Sweep) | per move: wind-up before its first hit tick, strike on its hit ticks, recovery after (the jab: 0-2, 3, 4, 5-8, 9-11, 12-14) |
-| hurt | 1 row | `hitstun` (flinch: first 12 ticks or slow; tumble: thrown fast), `dodge`, `land` after a launch, KO (finalKO, loser), victory (winner) | as today's hurt sheet |
-| specials | 1 row each | `attack`: heavy Controller Toss, light Rage Dash, recover Pillow Pop, POWER Keyboard Smash, MAX Rage Quit Scream | per move, by its startup and active ticks |
-| guard | 1 row | nothing yet: the game has no guard. It comes with the combat design plan (BACKLOG "Open, first" 1, js/core.js, a plan the friend accepts) | lab gallery only until then |
-| grab | 1 row | nothing yet for Hsina's own grab (same plan). Being grabbed exists: `held` (Ramo's Feeding Frenzy) can use a "grabbed" pose | lab gallery only until then |
-
-## Rules for the pictures (from the first batch)
-- Every row on one ground line, figures apart (two touching figures cannot be cut).
-- One standing drawing per fighter; motion comes from the game's code or from many clean frames, never from a
-  repainted idle loop (the first one stomped and its face shimmered).
-- A grid is sized by its own figures (their middle height = a standing body, 190 world px). A grid of mostly
-  crouched or flying poses gets a hand correction: `size` in frames-map.js (1.1 = 10 % bigger).
+## The table
+| Game state or move (keys) | Sheet(s) | Timing |
+|---|---|---|
+| idle | idle-1 frame 1 | one drawing + js/rig.js breathing; a warm-up (shoulderroll, neckcrack, shadowbox in turn) every 4-8 s, 8 ticks a frame |
+| run, speed under 4.6 | walk-1 + walk-2 (12) | own step counter, 14 px a frame |
+| run, first 12 ticks, direction held | dashstart | 2 ticks a frame |
+| run, 4.6 and up | sprint | the game's stride counter |
+| run against his facing | walkback | rare: the game turns him first |
+| let go after a run (15+ ticks) | skid | 3 ticks a frame |
+| dash (double tap) | dash | burst 1-3, let go 4-6 (unchanged, kept by the owner) |
+| turn | turn | 7 ticks (unchanged) |
+| air | jump + fall (12) | by vertical speed: take-off, rise, top, fall; land: landing squat |
+| double jump | flip | over its 22 ticks |
+| fast fall landing, Ground Pound | dive | dive 1-2 in the air, hard landing 3-6 |
+| wall | wall | grab, cling, slide; climb hop or kick-off, fly away |
+| dodge / air dodge | dodge / airdodge | over the dodge's ticks |
+| F: Ping Jab, Lag Hook, Rage Uppercut (string) | jab, hook, uppercut | by move ticks (uppercut also Tilt Uppercut) |
+| side F: Slipper Kick, Pajama Roundhouse | knee, roundhouse | by move ticks |
+| down F: Couch Sweep | sweep | by move ticks |
+| F in the air: Air Spam, Flying Slipper, Spike | airpunch, flyingkick, stomp | by move ticks |
+| G: Uninstall Launcher | risinguppercut | by move ticks |
+| side G: Rage Shove | shoulder (tapped) / charge-1 + charge-2 (held) | held: frames 5-6 alternate while charging, release 7-12 |
+| down G: Trip Sweep | hammer | by move ticks |
+| H: Controller Toss | controller | thrown on tick 12; painted controller hidden in frame 5 |
+| side H: Rage Dash | ragecharge | hits 11-40 |
+| up H: Pillow Pop | pillow | hits 5-17 |
+| N: KEYBOARD SMASH | keyboard-1 + keyboard-2 | smash on tick 20 |
+| down N: RAGE QUIT SCREAM | scream-1 + scream-2 | build to tick 16, scream while the beam lasts |
+| hit, knockback under 6.5 / 6.5-9 | hitface / hitbody | over the hitstun, drawn facing the hitter |
+| hit, knockback 9+ (knockout) | launched, tumble, crash, getup | launched 12 ticks (backward 1-3, forward 4-5), tumble 4 ticks a frame; touches the floor still in hitstun: crash; then getup (any move cuts it) |
+| victory / final knockout | victory / tumble | 9 / 4 ticks a frame |
+| none yet (lab page only) | guard, grab, grabbed, taunt | wait for the combat design plan |

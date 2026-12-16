@@ -1,7 +1,8 @@
-/* Puppet lab (ours): runs inside the friend's game window (puppetlab/play.html?frames puts it there) and draws Hsina's
- * idle (one standing drawing, the game's own breathing), walk, run, dash, turn (and jab) with the painted frames from ~/IPTVORE/backups/ragebait-arena/frames-hsina/ (sheets.js); every other
- * state, and every other fighter, is drawn by the game as today. It wraps RIG.drawFighter and RIG.setRim from outside:
- * no file of his is changed, and the fight is never touched (drawing only, so online play is the same).
+/* Puppet lab (ours): runs inside the friend's game window (puppetlab/play.html?frames puts it there) and draws Hsina with
+ * his painted sheets from ~/IPTVORE/backups/ragebait-arena/frames-hsina/ in every state (sheets.js, frames-map.js): idle
+ * (one standing drawing, the game's own breathing), moving, air, every attack and special, hits and the knockout.
+ * Every other fighter is drawn by the game as today. It wraps RIG.drawFighter and RIG.setRim from outside: no file of
+ * his is changed, and the fight is never touched (drawing only, so online play is the same).
  */
 (function (root) {
   'use strict';

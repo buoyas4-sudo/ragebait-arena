@@ -16,7 +16,7 @@
 - Pose-guide pilot built (16 Dec); the guide was then dropped: the owner made Hsina's new frames from one Gemini
   picture (idle 12, walk, run, dash, turn, warmup) in ~/IPTVORE/backups/ragebait-arena/frames-hsina/.
 - New frames in the lab (16 Dec): owner kept **dash and turn**, rejected the 12-frame idle (stomp, face shimmer).
-- **Now** (handoff 2026-12-16-stand-and-grids): the idle is ONE standing drawing breathed by js/rig.js (lab and real
-  match); a warm-up fidget switch; the lab reads grid pictures (7 x 6, 12-frame cycles over two rows); docs/FRAMES_MAP.md
-  lists which game state each coming row feeds. **Waits for the grid pictures** (sprint, walk, jumps, attacks, hurt,
-  specials, guard, grab). Still open: the combat design plan (BACKLOG "Open, first" 1; guard and grab need it).
+- **Now** (handoff 2026-12-16-hsina-all-sheets): all 51 painted sheets wired to Hsina's game states and moves (lab only,
+  puppetlab/; table docs/FRAMES_MAP.md). Lab page http://localhost:8766/puppetlab/ (python3 puppetlab/serve.py): a button
+  per move, quarter speed, "Play a match". The guide played a full match; clip in clips/. **Waits for the owner's
+  verdict** after he plays. Still open: the combat design plan (BACKLOG "Open, first" 1; guard and grab need it).

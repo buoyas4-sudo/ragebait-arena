@@ -1,30 +1,25 @@
-/* Puppet lab (ours): the sheet player. Plays Hsina's new painted frames from ~/IPTVORE/backups/ragebait-arena/frames-hsina/
- * (served by puppetlab/serve.py as /backups/frames-hsina/) on the fight's own ticks (one tick = 1/60 s). Where each set
- * comes from (a sheet of 6, or rows of a 7 x 6 grid picture) and what it feeds: puppetlab/frames-map.js.
- *   idle   ONE standing drawing (stand), drawn by the game's own code (js/rig.js): its breathing in bands, its settle.
- *          The game is handed the new drawing as Hsina's idle drawing; his other idle drawings are not used.
- *          Fidget (lab switch, off by default): the warm-up set, 8 ticks a frame, one every 4-8 s (240-480 ticks).
- *   walk   state run, speed under 4.6; run: 4.6 and up. Six-frame cycles follow the game's own stride counter (one
- *          frame per 28 px, as today); longer cycles (12 frames over two grid rows) count their own steps (map: step).
- *   dash   double-tap (9 ticks): frames 1-3 (3 ticks each); held on: the run; let go: frames 4-6 (slide stop, 4 ticks each)
- *   turn   turnT 7..1 (7 ticks): frames 1-6 in order, drawn facing the old way (the sheet turns from right to left)
- *   jab    hs_p1 atk.t: 0-2 f1, 3 f2, 4 f3, 5-8 f4 (hits 5-7), 9-11 f5, 12-14 f6
- * Size: every fighter's idle drawing is 190 world px tall in the game; the standing drawing is too, and the owner's
- * sheets of 6 share its scale (they come from one picture). A grid picture is sized by its own figures (their middle
- * height = a standing body). Each figure stands on its own lowest point, except sets marked air (the sheet's or row's
- * ground line, so a runner with both feet up stays up). Other states: draw() returns false (the caller draws today).
- * Used by lab.js and frames-plug.js. Drawing only: it reads the fighter, never changes the fight.
+/* Puppet lab (ours): the sheet player. Plays Hsina's painted sheets from ~/IPTVORE/backups/ragebait-arena/frames-hsina/
+ * (served by puppetlab/serve.py as /backups/frames-hsina/) on the fight's own ticks (one tick = 1/60 s). Which sheet feeds
+ * which game state or move, and its timing: puppetlab/frames-map.js (in words: docs/FRAMES_MAP.md).
+ *   idle    ONE standing drawing, drawn by the game's own code (js/rig.js: breathing, settle); a warm-up fidget every 4-8 s
+ *   moves   by move id, from the move's own ticks: wind-up before the first hit tick, hit frames on the hit ticks, recovery
+ *   hurt    light / hard hit over the hitstun; launched (knockback 9+): launched, tumble, crash on the floor, getup
+ *   other   walk, run, run start, skid, dash, turn, jump and fall by vertical speed, double jump, wall, dodges, landing
+ * Size: every sheet shares the standing drawing's scale (190 world px tall, as the game sizes an idle drawing).
+ * Feet on the sheet's ground line (13 px above the bottom) for poses on the floor; poses in the air on their own lowest
+ * point (the fight already lifts him). Not covered: draw() returns false and the caller draws today's drawing.
+ * Used by hsina-lab.js and frames-plug.js. Drawing only: it reads the fighter, never changes the fight.
  */
 (function (root) {
   'use strict';
   const DIR = '/backups/frames-hsina/', TODAY_H = 190;
-  const S = { on: true, fidget: false, sets: {}, status: 'not loaded', files: [], issues: [] };
+  const S = { on: true, fidget: true, sets: {}, byMove: {}, status: 'not loaded', files: [], issues: [], seen: {}, today: {} };
 
   // ------------------------------------------------------------------ cutting a picture into its figures
   // A grid of cols x rows figures (a sheet is 6 x 1). The background (see-through, or white/pale reached from the
   // edges: outlines stop it, so the white tee and socks survive) is removed; the biggest piece in each cell is the
   // figure, smaller bits join the cell they sit in. Returns frames in reading order, or { error }.
-  function slice(img, cols, rows) {
+  function slice(img, cols, rows, solo) {
     const W = img.width, H = img.height, c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
     const id = x.getImageData(0, 0, W, H), d = id.data;
@@ -63,7 +58,7 @@
       const mine = parts.filter(p => p.cell === cell).sort((a, b) => b.n - a.n);
       if (!mine.length) return { error: 'no figure in row ' + (Math.floor(cell / cols) + 1) + ', column ' + (cell % cols + 1) };
       const m = mine[0]; m.ids = new Set([m.id]);
-      for (const p of mine.slice(1)) if (p.n >= 3) { m.ids.add(p.id); m.x0 = Math.min(m.x0, p.x0); m.x1 = Math.max(m.x1, p.x1); m.y0 = Math.min(m.y0, p.y0); m.y1 = Math.max(m.y1, p.y1); }
+      if (!(solo && solo.includes(cell))) for (const p of mine.slice(1)) if (p.n >= 3) { m.ids.add(p.id); m.x0 = Math.min(m.x0, p.x0); m.x1 = Math.max(m.x1, p.x1); m.y0 = Math.min(m.y0, p.y0); m.y1 = Math.max(m.y1, p.y1); }
       main.push(m);
     }
     const big = Math.max(...main.map(m => m.n)), small = main.findIndex(m => m.n < big * 0.15);
@@ -88,7 +83,7 @@
         for (let yy = top; yy <= bottom; yy += 2) for (let xx = 0; xx < sw; xx += 2) if (dd[(yy * sw + xx) * 4 + 3] > 60) {
           bsum += xx; bn++; if (yy >= bottom - (bottom - top) * 0.2) { fsum += xx; fn++; }
         }
-        return { img: fc, row: Math.floor(cell / cols), feetX: fn ? fsum / fn : sw / 2, bodyX: bn ? bsum / bn : sw / 2, h: bottom - top, sy, bottom, foot: sy + bottom };
+        return { img: fc, row: Math.floor(cell / cols), feetX: fn ? fsum / fn : sw / 2, bodyX: bn ? bsum / bn : sw / 2, cellX: ((cell % cols) + 0.5) * W / cols - sx, h: bottom - top, sy, bottom, foot: sy + bottom, H };
       }),
     };
   }
@@ -102,12 +97,12 @@
     S.files = await list();
     const MAP = root.FRAMES_MAP || {}, pics = {}, notes = [], sets = {};
     S.issues = [];
-    const picture = async name => { // a sheet (6 x 1) or a grid (6 x 7), cut once
+    const picture = async (name, solo) => { // a sheet (6 x 1) or a grid (6 x 7), cut once
       if (pics[name] !== undefined) return pics[name];
       const grid = /(^|-)grid-/.test(name), base = /^hsina-/.test(name) ? name : 'hsina-' + name, file = S.files.find(f => f === base + '.png' || f === base + '.jpg' || f === base + '.jpeg');
       if (!file) return (pics[name] = { error: 'missing ' + base + (grid ? '.jpg/.png' : '.png') });
       const img = await loadImg(DIR + file + '?' + Date.now());
-      const r = img ? slice(img, 6, grid ? 7 : 1) : { error: 'cannot open ' + file };
+      const r = img ? slice(img, 6, grid ? 7 : 1, solo) : { error: 'cannot open ' + file };
       if (!r.error) {
         r.grid = grid;
         if (grid) { const hs = r.frames.map(f => f.h).sort((a, b) => a - b); r.k = TODAY_H / hs[hs.length >> 1]; } // its middle height = a standing body
@@ -118,22 +113,34 @@
       const m = MAP[kind], frames = [];
       let bad = null;
       for (const src of m.src) {
-        const [name, row] = src.split(':'), pic = await picture(name);
+        const [name, row] = src.split(':'), pic = await picture(name, m.solo);
         if (pic.error) { bad = pic.error; break; }
         const fr = row ? pic.frames.filter(f => f.row === +row - 1) : pic.frames;
         if (fr.length !== 6) { bad = src + ': ' + fr.length + ' figures'; break; }
-        const ground = Math.max(...fr.map(f => f.foot)); // this sheet's (or row's) ground line
-        for (const f of fr) frames.push(Object.assign({}, f, { pic, ay: m.air ? ground - f.sy : f.bottom, ax: m.anchor === 'body' ? f.bodyX : f.feetX }));
+        // ground: 'line' = the sheet's ground line (13 px above the bottom: a painted hop stays a hop); 'own' = the figure's
+        // own lowest point (poses in the air: the fight already lifts him). A grid row: its lowest foot.
+        const line = pic.grid ? Math.max(...fr.map(f => f.foot)) : fr[0].H - 13;
+        for (const f of fr) {
+          const ax = m.anchor === 'body' ? f.bodyX : m.anchor === 'feet' ? f.feetX : pic.grid ? f.feetX : f.cellX;
+          frames.push(Object.assign({}, f, { pic, ay: (m.ground || 'line') === 'line' ? line - f.sy : f.bottom, ax }));
+        }
+        if (!pic.grid && (m.ground || 'line') === 'line') { // feet should sit on the line: report a sheet that floats or sinks
+          const lowest = Math.max(...fr.map(f => f.foot));
+          if (Math.abs(lowest - line) > 10) S.issues.push(kind + ': ' + name + ' lowest foot ' + Math.round(line - lowest) + ' px off its ground line');
+        }
       }
       if (bad) { notes.push(kind + ': ' + bad); S.issues.push(kind + ': ' + bad); continue; }
       sets[kind] = { frames: m.only != null ? [frames[m.only]] : frames, map: m };
-      notes.push(kind + ': ' + sets[kind].frames.length);
+      notes.push(kind + ' ' + sets[kind].frames.length);
     }
     // sizes: the owner's sheets of 6 share the standing drawing's scale (190 world px tall); a grid has its own
     const stand = sets.stand && sets.stand.frames[0], k6 = stand ? TODAY_H / stand.h : null;
     for (const kind in sets) for (const f of sets[kind].frames) f.sc = (f.pic.grid ? f.pic.k : (k6 || TODAY_H / 690)) * (sets[kind].map.size || 1); // size: a hand correction
-    S.sets = sets; S.scale = k6; S.game = null;
-    S.status = 'painted frames · ' + notes.join(' · ');
+    // which set draws which move (roster.js ids)
+    const BY = {};
+    for (const kind in sets) if (sets[kind].map.play !== false) for (const id of sets[kind].map.moves || []) (BY[id] = BY[id] || []).push(kind);
+    S.sets = sets; S.scale = k6; S.game = null; S.byMove = BY;
+    S.status = Object.keys(sets).length + ' sets, ' + Object.values(sets).reduce((n, s) => n + s.frames.length, 0) + ' frames' + (S.issues.length ? ' · ' + S.issues.length + ' issue(s)' : '');
     return S.status;
   }
 
@@ -155,35 +162,136 @@
   }
 
   // ------------------------------------------------------------------ which frame now
-  const JAB = [0, 0, 0, 1, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5];
-  const MEM = new WeakMap(); // per fighter, drawing only: the dash let go (slide stop), own step counter
+  // Every game state of js/core.js (read only) picks one painted frame here. One tick = 1/60 s. Returns
+  // { kind, i, face?, back?, game? } or null (the game draws today's drawing). Drawing only: it never changes the fight.
+  // per fighter, drawing only (hits, crash, dash let go, skid, step counter, the move in hand). Kept by game and player
+  // number: the game draws a fresh copy of each fighter every frame (js/main.js renderPosition), never the same object.
+  const MEM = new WeakMap();
+  function memOf(f, g, clock) {
+    let byIdx = MEM.get(g); if (!byIdx) MEM.set(g, (byIdx = []));
+    let m = byIdx[f.idx || 0];
+    if (!m || clock < m.at - 2) byIdx[f.idx || 0] = m = { dash: 0, dir: 0, stopAt: null, phase: 0, at: clock, hurtT: 0, prev: f.state }; // new, or a rematch
+    return m;
+  }
   const rand = (n, s) => { const r = Math.sin(n * 12.9898 + s * 78.233) * 43758.5453; return r - Math.floor(r); };
-  function fidgetAt(f, t) { // a warm-up every 4-8 s: the start tick of the one running now, or -1
-    const len = S.sets.warmup.frames.length * (S.sets.warmup.map.every || 8), seed = (f.idx || 0) + 1;
+  const FIDGETS = ['shoulderroll', 'neckcrack', 'shadowbox'];
+  function fidgetAt(f, t) { // a warm-up every 4-8 s: { at: start tick, n: which one } or null
+    const len = 6 * 8, seed = (f.idx || 0) + 1;
     let s = 12 + 240 + Math.floor(240 * rand(0, seed)), n = 0;
     while (t >= s + len) { n++; s += len + 240 + Math.floor(240 * rand(n, seed)); }
-    return t >= s ? s : -1;
+    return t >= s ? { at: s, n } : null;
+  }
+  // a move's frame: wind-up frames over the ticks before the first hit tick, hit frames on the hit ticks, recovery after
+  function beat(t, s, e, T, [w, h, r]) {
+    if (t < s) return Math.min(w - 1, Math.floor(t * w / s));
+    if (t <= e) return w + Math.min(h - 1, Math.floor((t - s) * h / (e - s + 1)));
+    return w + h + Math.min(r - 1, Math.floor((t - e - 1) * r / Math.max(1, T - e - 1)));
+  }
+  function attack(f, a, m, has, clock) {
+    const mv = a.move, kinds = (S.byMove[mv.id] || []).filter(has);
+    if (!kinds.length) return mv.id === 'hs_pound' ? pound(a, m, has) : null;
+    if (m.atk !== a) { m.atk = a; m.charged = false; }
+    let kind = kinds[0];
+    if (mv.id === 'hs_ssig') { // Rage Shove: tapped = the shoulder; held (charged) = the charged punch
+      const held = f.held && f.held.heavy;
+      if (a.t < mv.startup && !held) m.charged = false; // let go in the wind-up: a tap
+      else if ((held && a.t >= 4) || a.charge > 0) m.charged = true; // still held after 4 ticks: charging
+      kind = m.charged && has('charge') ? 'charge' : 'shoulder';
+      if (kind === 'charge' && a.charge > 0 && a.t <= mv.startup) return { kind, i: 4 + (Math.floor(clock / 6) % 2) }; // held: coiled
+    }
+    const set = S.sets[kind], mp = set.map, hits = mp.hits || mv.a || [mv.startup || 1, mv.startup || 1];
+    return { kind, i: Math.min(set.frames.length - 1, beat(a.t, hits[0], hits[1], mv.total, mp.beats || [2, 2, 2])) };
+  }
+  function pound(a, m, has) { // Ground Pound Tilt: the top of the jump, then the dive; the landing is drawn by 'land'
+    m.hard = true;
+    if (a.t < a.move.a[0]) return has('jump') ? { kind: 'jump', i: 5 } : null;
+    return has('dive') ? { kind: 'dive', i: a.t - a.move.a[0] < 4 ? 0 : 1 } : null;
   }
   function pick(f, g, s) {
     if (f.char !== 'hsina' || !g) return null;
-    if ((g.phase === 'victory' && f.idx === g.winner) || (g.phase === 'finalKO' && f.idx === g.loser)) return null;
     const has = k => S.sets[k] && S.sets[k].map.play !== false, clock = (g.matchT || 0) + (g.phaseT || 0);
-    let m = MEM.get(f); if (!m) MEM.set(f, (m = { dash: 0, dir: 0, stopAt: null, phase: 0, at: clock }));
+    const m = memOf(f, g, clock);
+    const prev = m.prev; m.prev = f.state;
+    const dt = Math.max(0, Math.min(4, clock - m.at)); m.at = clock;
+    // the end of the match
+    if (g.phase === 'victory' && f.idx === g.winner) return has('victory') ? { kind: 'victory', i: Math.min(5, Math.floor(g.phaseT / S.sets.victory.map.every)) } : null;
+    if (g.phase === 'finalKO' && f.idx === g.loser) return has('tumble') ? { kind: 'tumble', i: Math.floor(g.phaseT / 4) % 6 } : null;
+    // getting hit: a fresh hit sets hurtT to 16 (js/core.js)
+    if (f.state === 'hitstun' || f.state === 'held') {
+      if ((f.hurtT || 0) > m.hurtT || m.hitAt == null) {
+        Object.assign(m, { hitAt: clock, hitLen: Math.max(1, f.hitstun || 12), kb: f.launchSpeed || 0, hitDir: f.lastHitDir || -f.facing, air: false, crashAt: null });
+        m.launched = f.state === 'hitstun' && m.kb >= 9;
+      }
+      m.hurtT = f.hurtT || 0;
+      const since = clock - m.hitAt;
+      if (m.launched) { // knockout: launched, tumble, crash, (getup after)
+        if (!f.grounded) m.air = true;
+        if (m.crashAt == null && f.grounded && m.air && has('crash')) m.crashAt = clock;
+        if (m.crashAt != null) return { kind: 'crash', i: Math.min(5, Math.floor((clock - m.crashAt) / 4)) };
+        if (since < 12 && has('launched')) {
+          const back = m.hitDir === -(f.facing || 1); // flung backward (the usual) or forward (hit from behind)
+          return { kind: 'launched', i: back ? Math.min(2, Math.floor(since / 4)) : 3 + Math.min(1, Math.floor(since / 6)) };
+        }
+        if (has('tumble')) return { kind: 'tumble', i: Math.floor((since - 12) / 4) % 6 };
+        return null;
+      }
+      const k = m.kb < 6.5 ? 'hitface' : 'hitbody';
+      if (!has(k)) return null;
+      return { kind: k, i: Math.min(5, Math.floor(6 * since / m.hitLen)), face: -m.hitDir }; // drawn facing the hitter
+    }
+    m.hurtT = f.hurtT || 0; m.hitAt = null;
+    if (m.crashAt != null && f.state === 'idle') m.upAt = clock - Math.min(f.stateT || 0, 4); // the crash ends on the ground: get up
+    m.crashAt = null; m.launched = false;
+    if (m.upAt != null) {
+      if (f.state === 'idle' && clock - m.upAt < 24 && has('getup')) return { kind: 'getup', i: Math.floor((clock - m.upAt) / 4) };
+      m.upAt = null;
+    }
+    // moves
+    if (f.state === 'attack' && f.atk) return attack(f, f.atk, m, has, clock);
+    m.atk = null;
+    if (f.state === 'dodge' && f.dodge) {
+      const d = f.dodge, k = d.kind === 'air' ? 'airdodge' : 'dodge';
+      return has(k) ? { kind: k, i: Math.min(5, Math.floor(6 * d.t / d.total)) } : null;
+    }
+    // landing: the squat, or the hard landing after a dive or a fast fall
+    if (f.state === 'land') {
+      if (m.hard && has('dive')) return { kind: 'dive', i: 2 + Math.min(3, Math.floor(f.stateT / 2)) };
+      return has('jump') ? { kind: 'jump', i: f.stateT < 2 ? 10 : 11 } : null;
+    }
+    if (f.state === 'air' || f.state === 'respawn') {
+      m.hard = f.vy >= 15; // a fast fall (down held: up to 22); a plain fall stops at 13.5
+      if (f.wall && has('wall')) { const wt = s ? s.wallT || 0 : 99; return { kind: 'wall', i: wt < 7 ? 0 : wt < 30 && f.vy <= 3 ? 1 : 2, face: f.wall }; } // grab, cling, then the slide
+      if (s && s.wjT > 0 && has('wall')) return { kind: 'wall', i: s.wjClimb ? 3 : s.wjT > 6 ? 4 : 5, face: s.wallSide || f.facing };
+      if (f.djumpT > 0 && has('flip')) return { kind: 'flip', i: Math.min(5, Math.floor((22 - f.djumpT) * 6 / 22)) };
+      if (!has('jump')) return null;
+      const vy = f.vy, t = f.stateT;
+      if (f.state === 'respawn') return { kind: 'jump', i: 5 };
+      if (t < 4 && vy < 0) return { kind: 'jump', i: 1 };
+      return { kind: 'jump', i: vy < -10 ? 2 : vy < -5 ? 3 : vy < -1.5 ? 4 : vy < 2.5 ? 5 : vy < 6 ? 6 : vy < 10 ? 7 : vy < 14 ? 8 : 9 };
+    }
+    m.hard = false;
+    // turn, dash, run, walk, skid (as the game picks its own drawings)
     if ((m.dash > 0 || m.dir) && !f.dash && !f.dashDir && f.grounded) m.stopAt = clock; // the dash (or its run) let go
     m.dash = f.dash || 0; m.dir = f.dashDir || 0;
-    const dt = Math.max(0, Math.min(4, clock - m.at)); m.at = clock;
     const ground = f.state === 'idle' || f.state === 'run';
     if (f.turnT > 0 && ground && has('turn')) return { kind: 'turn', i: Math.min(5, Math.floor((7 - f.turnT) * 6 / 7)), back: true };
-    if (f.dash > 0 && f.grounded && has('dash')) return { kind: 'dash', i: Math.min(2, Math.floor((9 - f.dash) / 3)) };
+    if (f.dash > 0 && f.grounded && has('dash')) { return { kind: 'dash', i: Math.min(2, Math.floor((9 - f.dash) / 3)) }; }
     if (m.stopAt != null && ground && clock - m.stopAt < 12 && has('dash')) return { kind: 'dash', i: 3 + Math.floor((clock - m.stopAt) / 4) };
     if (!ground || clock - (m.stopAt || -99) >= 12) m.stopAt = null;
-    if (f.state === 'idle') {
-      if (S.fidget && has('warmup')) { const t = f.stateT || 0, at = fidgetAt(f, t); if (at >= 0) return { kind: 'warmup', i: Math.floor((t - at) / (S.sets.warmup.map.every || 8)) }; }
-      if (has('stand')) return { kind: 'stand', i: 0, game: true };
-      return null;
+    const held = f.held && (f.held.l || f.held.r);
+    if (f.state === 'run') m.runAt = clock - (f.stateT || 0);
+    if (f.state === 'run' && !held && Math.abs(f.vx) > 3 && m.skidAt == null && Math.abs(m.vx || 0) >= 4.6 && clock - m.runAt >= 15) m.skidAt = clock; // let go after a real run
+    if (held || (f.state !== 'run' && f.state !== 'idle')) m.skidAt = null;
+    m.vx = f.vx;
+    if (m.skidAt != null && has('skid')) {
+      const i = Math.floor((clock - m.skidAt) / S.sets.skid.map.every);
+      if (i < 6) return { kind: 'skid', i };
+      m.skidAt = null;
     }
     if (f.state === 'run') {
-      const k = Math.abs(f.vx) < 4.6 ? 'walk' : 'run';
+      // the first 12 ticks of a run, direction held (from standing, or from a landing): crouch, push off, burst
+      if (f.stateT < 12 && held && !f.dashDir && Math.abs(f.vx) >= 3.5 && has('runstart') && Math.sign(f.vx) === f.facing) return { kind: 'runstart', i: Math.floor(f.stateT / 2) };
+      const k = Math.sign(f.vx) === -(f.facing || 1) ? 'walkback' : Math.abs(f.vx) < 4.6 ? 'walk' : 'run';
       if (!has(k)) { m.phase = 0; return null; }
       const set = S.sets[k], n = set.frames.length;
       if (n === 6 && (set.map.step || 28) === 28 && s) return { kind: k, i: Math.floor(s.stride || 0) % 6 }; // the game's own counter
@@ -191,23 +299,34 @@
       return { kind: k, i: Math.floor(m.phase) };
     }
     m.phase = 0;
-    if (f.state === 'attack' && f.atk && f.atk.move.id === 'hs_p1' && has('jab')) return { kind: 'jab', i: JAB[Math.min(JAB.length - 1, f.atk.t)] };
+    if (f.state === 'idle') {
+      if (S.fidget) {
+        const t = f.stateT || 0, fd = fidgetAt(f, t), k = fd && FIDGETS.filter(has)[fd.n % FIDGETS.filter(has).length];
+        if (k) return { kind: k, i: Math.min(5, Math.floor((t - fd.at) / S.sets[k].map.every)) };
+      }
+      if (has('stand')) return { kind: 'stand', i: 0, game: true };
+    }
     return null;
   }
   // opt.drawWith(assets): draws this fighter with the game's own code and the given assets (for the standing drawing)
   function draw(ctx, f, g, opt, s) {
     if (!S.on) return false;
     const p = pick(f, g, s);
-    if (!p) return false;
     S.last = p;
+    if (!p) { // counted for the honest report: which states still show today's drawing
+      const k = f.state + (f.atk ? ' ' + f.atk.move.id : '');
+      if (f.char === 'hsina' && g) S.today[k] = (S.today[k] || 0) + 1;
+      return false;
+    }
+    S.seen[p.kind] = (S.seen[p.kind] || 0) + 1;
     if (p.game) { const A = gameAssets(); if (!A || !opt || !opt.drawWith) return false; opt.drawWith(A); return true; }
     const fr = S.sets[p.kind].frames[p.i], sc = fr.sc;
-    ctx.save(); ctx.translate(f.x, f.y); ctx.scale((f.facing || 1) * (p.back ? -1 : 1), 1);
+    ctx.save(); ctx.translate(f.x, f.y); ctx.scale((p.face || f.facing || 1) * (p.back ? -1 : 1), 1);
     const old = ctx.filter; if (opt && opt.filter) ctx.filter = opt.filter;
     ctx.drawImage(fr.img, -fr.ax * sc, -fr.ay * sc, fr.img.width * sc, fr.img.height * sc);
     if (opt && opt.filter) ctx.filter = old;
     ctx.restore();
     return true;
   }
-  root.SHEETS = Object.assign(S, { DIR, JAB, load, list, slice, pick, draw, gameAssets });
+  root.SHEETS = Object.assign(S, { DIR, load, list, slice, pick, draw, gameAssets, beat });
 })(window);
